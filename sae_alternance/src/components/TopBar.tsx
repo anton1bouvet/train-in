@@ -1,0 +1,34 @@
+import NotificationBell from "./NotificationBell.tsx";
+import type { NotificationItem } from "../services/Api";
+
+interface TopBarProps {
+  title: string;
+  onLogout: () => void;
+  onNotificationClick: (notification: NotificationItem) => void;
+  onSessionExpired: () => void;
+}
+
+export default function TopBar({ title, onLogout, onNotificationClick, onSessionExpired }: TopBarProps) {
+  return (
+    <div className="d-flex align-items-center justify-content-between border-bottom px-4 py-3">
+      <button
+        type="button"
+        className="btn btn-outline-secondary d-md-none me-2"
+        data-bs-toggle="offcanvas"
+        data-bs-target="#mobileSidebar"
+      >
+        <i className="bi bi-list"></i>
+      </button>
+
+      <h5 className="m-0 fw-bold">{title}</h5>
+
+      <div className="d-flex align-items-center">
+        <NotificationBell onNotificationClick={onNotificationClick} onSessionExpired={onSessionExpired} />
+        <button type="button" className="btn btn-outline-danger btn-sm" onClick={onLogout}>
+          <i className="bi bi-box-arrow-right me-1"></i>
+          Log out
+        </button>
+      </div>
+    </div>
+  );
+}
