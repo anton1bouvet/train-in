@@ -5,9 +5,10 @@ import { login } from "../services/Api";
 
 interface LoginProps {
   onSuccess: () => void;
+  onSwitchToRegister: () => void;
 }
 
-export default function Login({ onSuccess }: LoginProps) {
+export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -81,6 +82,13 @@ export default function Login({ onSuccess }: LoginProps) {
               disabled={isLoading}
             >
               {isLoading ? "Logging in..." : "Log in"}
+            </button>
+            <button
+                type="button"
+                className="btn btn-outline-secondary w-100 mt-2"
+                onClick={onSwitchToRegister}
+            >
+              Créer un compte
             </button>
           </form>
         </div>

@@ -72,6 +72,55 @@ export interface ActivityReview {
     is_owner: boolean;
 }
 
+// Registration
+export interface RegisterInput {
+    username: string;
+    password: string;
+    email: string;
+    // gender?: "M" | "F" | "O";
+    height_cm?: number | null;
+    weight_kg?: number | null;
+    main_sport?: string;
+    birth_date?: string;
+}
+
+export interface RegisterResponse {
+    user: {
+        id: number;
+        username: string;
+        email: string;
+    };
+    profile: {
+        id: number;
+        height_cm: number | null;
+        weight_kg: number | null;
+        main_sport: string;
+    };
+    access: string;
+    refresh: string;
+}
+
+export async function register(userData: RegisterInput): Promise<RegisterResponse> {
+    const response = await fetch(`${API_URL}/register/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+    });
+
+    if (!response.ok) {
+        const errorData = await readError(response, "Registration failed");
+        throw new Error(errorData);
+    }
+
+    const data: RegisterResponse = await response.json();
+
+    // Stockage automatique des tokens
+    localStorage.setItem(ACCESS_KEY, data.access);
+    localStorage.setItem(REFRESH_KEY, data.refresh);
+
+    return data;
+}
+
 //Identification functions => deals with our connexion and secures our requests
 export function isLoggedIn(): boolean {
     return localStorage.getItem(REFRESH_KEY) !== null;

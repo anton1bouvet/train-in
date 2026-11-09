@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 
 //Our app components
 import Sidebar from "./components/Sidebar/Sidebar.tsx";
+import Register from "./components/Register.tsx";
 import Login from "./components/Login.tsx";
 import TopBar from "./components/TopBar.tsx";
 import Dashboard from "./components/Dashboard.tsx";
@@ -38,6 +39,7 @@ export default function App() {
   const [pageKey, setPageKey] = useState(0);
   const [loggedIn, setLoggedIn] = useState(isLoggedIn());
   const [isCoach, setIsCoach] = useState(false);
+  const [showRegister, setShowRegister] = useState(false); // Ajoute cette ligne près des autres useState
   //[actual state, set new state] if changes occur the component is rerendered so changes can be visible
 
     //deals with log-out
@@ -120,7 +122,17 @@ export default function App() {
 
   //if not connected=> login page
   if (!loggedIn) {
-    return <Login onSuccess={() => setLoggedIn(true)} />;
+    return showRegister ? (
+        <Register
+            onSuccess={() => setLoggedIn(true)}
+            onSwitchToLogin={() => setShowRegister(false)}
+        />
+    ) : (
+        <Login
+            onSuccess={() => setLoggedIn(true)}
+            onSwitchToRegister={() => setShowRegister(true)}  // Ajoute cette prop
+        />
+    );
   }
 //which page to render
   const renderPage = () => {
