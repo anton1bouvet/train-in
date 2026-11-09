@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from rest_framework import status
 from rest_framework.generics import (
     DestroyAPIView,
     ListAPIView,
@@ -22,6 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (
+    Profile,
     Activity,
     ActivityComment,
     ActivityStatus,
@@ -38,7 +40,7 @@ from .models import (
 from .events import cancel_event
 from .notifications import notification_payload, notify
 from .permissions import IsCoach, is_coach
-from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer
+from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer, UserSerializer
 from .stats import PERIODS, performance_stats
 
 
@@ -674,3 +676,40 @@ class NotificationReadView(APIView):
             unread = unread.filter(id__in=ids)
         unread.update(read_at=timezone.now())
         return Response(notifications_payload(request.user))
+
+#========== Register View ==========
+
+class RegisterView(APIView):
+    def post(self, request):
+        # 1. Validation et création de l'utilisateur
+        user_serializer = UserSerializer(data=request.data)
+        user_serializer.is_valid(raise_exception=True)
+        user = user_serializer.save()
+
+        # 2. Création automatique du profil
+        profile = Profile.objects.create(
+            user=user,
+            # gender=request.data.get("gender"),
+            height_cm=request.data.get("height_cm"),
+            weight_kg=request.data.get("weight_kg"),
+            main_sport=request.data.get("main_sport", "running"),  # Défaut : "running"
+            birth_date=request.data.get("birth_date"),
+        )
+
+        # 3. Génération du token JWT
+        from rest_framework_simplejwt.tokens import RefreshToken
+        refresh = RefreshToken.for_user(user)
+
+        # 4. Retour de la réponse
+        return Response({
+            "message": "Compte créé avec succès !",
+            "user": user_serializer.data,
+            "profile": {
+                "id": profile.id,
+                "height_cm": profile.height_cm,
+                "weight_kg": profile.weight_kg,
+                "main_sport": profile.main_sport,
+            },
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        }, status=status.HTTP_201_CREATED)

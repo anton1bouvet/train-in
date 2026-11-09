@@ -20,8 +20,10 @@ Validation rules are described in this file: If one rule is not respected => err
 
 
 from datetime import timedelta
-
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import Activity, ActivityComment, ActivityStatus, CommentKind, Meal, Note
@@ -170,3 +172,46 @@ class ActivityCommentSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"kind": "Only a coach can write a session review."})
         else:
             attrs["rating"] = None
+
+#================================== Register ==================================
+
+User = get_user_model()
+
+class UserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'}
+    )
+    email = serializers.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "password"]
+        extra_kwargs = {
+            "username": {"min_length": 3, "max_length": 30},
+        }
+
+    def validate_password(self, value):
+        try:
+            # Appel des validateurs Django (mot de passe trop commun, similaire au username, etc.)
+            validate_password(value) # Validateurs Django (mot de passe trop commun, similaire au username, etc..)
+        except DjangoValidationError as e:
+            # Transforme les erreurs Django en erreurs DRF
+            raise serializers.ValidationError(list(e.messages))
+        return value
+
+    def validate_username(self, value):
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("Ce nom d'utilisateur est déjà pris.")
+        if not value.isalnum():
+            raise serializers.ValidationError("Le nom d'utilisateur ne peut contenir que des lettres et des chiffres.")
+        return value
+
+    def create(self, validated_data):
+        user = User.objects.create_user(
+            username=validated_data["username"],
+            email=validated_data["email"],
+            password=validated_data["password"],  # Django hash automatiquement
+        )
+        return user
