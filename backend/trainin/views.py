@@ -40,7 +40,7 @@ from .models import (
 from .events import cancel_event
 from .notifications import notification_payload, notify
 from .permissions import IsCoach, is_coach
-from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer, UserSerializer
+from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer, ProfileSerializer, UserSerializer
 from .stats import PERIODS, performance_stats
 
 
@@ -686,15 +686,10 @@ class RegisterView(APIView):
         user_serializer.is_valid(raise_exception=True)
         user = user_serializer.save()
 
-        # 2. Création automatique du profil
-        profile = Profile.objects.create(
-            user=user,
-            # gender=request.data.get("gender"),
-            height_cm=request.data.get("height_cm"),
-            weight_kg=request.data.get("weight_kg"),
-            main_sport=request.data.get("main_sport", "running"),  # Défaut : "running"
-            birth_date=request.data.get("birth_date"),
-        )
+        # 2. Validation et création du profil (règles dans ProfileSerializer : âge min 16 ans, etc.)
+        profile_serializer = ProfileSerializer(data=request.data)
+        profile_serializer.is_valid(raise_exception=True)
+        profile = profile_serializer.save(user=user)
 
         # 3. Génération du token JWT
         from rest_framework_simplejwt.tokens import RefreshToken
@@ -704,12 +699,7 @@ class RegisterView(APIView):
         return Response({
             "message": "Compte créé avec succès !",
             "user": user_serializer.data,
-            "profile": {
-                "id": profile.id,
-                "height_cm": profile.height_cm,
-                "weight_kg": profile.weight_kg,
-                "main_sport": profile.main_sport,
-            },
+            "profile": ProfileSerializer(profile).data,
             "access": str(refresh.access_token),
             "refresh": str(refresh),
         }, status=status.HTTP_201_CREATED)

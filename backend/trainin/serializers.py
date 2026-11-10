@@ -24,9 +24,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 from rest_framework import serializers
 
-from .models import Activity, ActivityComment, ActivityStatus, CommentKind, Meal, Note
+from .models import Activity, ActivityComment, ActivityStatus, CommentKind, Meal, Note, Profile
 
 #personalized field => translating timedelta to minutes
 class DurationMinutesField(serializers.Field):
@@ -176,6 +178,39 @@ class ActivityCommentSerializer(serializers.ModelSerializer):
 #================================== Register ==================================
 
 User = get_user_model()
+
+#===============================PROFILE SERIALIZER===============================
+class ProfileSerializer(serializers.ModelSerializer):
+    """Profil utilisateur : validations partagées entre l'inscription et la page profil."""
+
+    class Meta:
+        model = Profile
+        fields = ["birth_date", "height_cm", "weight_kg", "main_sport"]
+        extra_kwargs = {
+            # birth_date reste optionnel (l'utilisateur peut compléter son profil plus tard)
+            "birth_date": {"required": False},
+        }
+
+    def validate_birth_date(self, value):
+        if value > timezone.localdate():
+            raise serializers.ValidationError("La date de naissance ne peut pas être dans le futur.")
+        age = timezone.localdate().year - value.year - (
+            (timezone.localdate().month, timezone.localdate().day) < (value.month, value.day)
+        )
+        if age < 16:
+            raise serializers.ValidationError("Vous devez avoir au moins 16 ans pour vous inscrire.")
+        return value
+
+    def validate_height_cm(self, value):
+        if not (50 <= value <= 260):
+            raise serializers.ValidationError("La taille doit être comprise entre 50 et 260 cm.")
+        return value
+
+    def validate_weight_kg(self, value):
+        if not (20 <= value <= 500):
+            raise serializers.ValidationError("Le poids doit être compris entre 20 et 500 kg.")
+        return value
+
 
 class UserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
