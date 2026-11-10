@@ -703,3 +703,19 @@ class RegisterView(APIView):
             "access": str(refresh.access_token),
             "refresh": str(refresh),
         }, status=status.HTTP_201_CREATED)
+
+#========== Profile View ==========
+class ProfileView(APIView):
+    """GET /api/profile/ : voir son profil — PATCH /api/profile/ : le modifier"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        return Response(ProfileSerializer(profile).data)
+
+    def patch(self, request):
+        profile = Profile.objects.get_or_create(user=request.user)[0]
+        serializer = ProfileSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

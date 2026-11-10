@@ -2,7 +2,7 @@
 
 
 from django.urls import path
-from .views import RegisterView
+from .views import RegisterView, ProfileView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .views_social import (
@@ -49,6 +49,7 @@ urlpatterns = [
 
     path("token/refresh/", TokenRefreshView.as_view()), #renew a token
     path("register/", RegisterView.as_view()), #register
+    path("profile/", ProfileView.as_view()),
     path("performance/", PerformanceView.as_view()),
     path("me/", MeView.as_view()),  #get connected user's info
     path("friends/", FriendsView.as_view()),#manage friendships
