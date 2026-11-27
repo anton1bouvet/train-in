@@ -22,6 +22,7 @@ import Friends from "./components/Friends.tsx";
 import Messages from "./components/Messages.tsx";
 import Teams from "./components/Teams.tsx";
 import Events from "./components/Events.tsx";
+import Profile from "./components/Profile.tsx";
 
 //Api service=> so App can communicate with our backend
 import { getMe, isLoggedIn, logout } from "./services/Api";
@@ -162,6 +163,8 @@ export default function App() {
         return <Calendar onOpenReview={setReviewId} onSessionExpired={handleLogout} />;
       case "Performance Stats":
         return <PerformanceStats onSessionExpired={handleLogout} />;
+      case "Profile":
+        return <Profile onSessionExpired={handleLogout} />;
       default:
         // Pages pas encore développées
         return <p className="text-muted">Coming soon</p>;
@@ -178,6 +181,7 @@ export default function App() {
             onLogout={handleLogout}
             onNotificationClick={handleNotification}
             onSessionExpired={handleLogout}
+            onProfileClick={() => goTo("Profile")}
           />
           <div key={pageKey} className="p-4">{renderPage()}</div>
         </main>

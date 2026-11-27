@@ -9,6 +9,7 @@ export interface MenuItem {
 export const mainMenu: MenuItem[] = [
     { icon: "bi-house", label: "Home" },
     { icon: "bi-calendar3", label: "Calendar" },
+    { icon: "bi-person", label: "Profile" },
 ];
 
 export const activityMenu: MenuItem[] = [

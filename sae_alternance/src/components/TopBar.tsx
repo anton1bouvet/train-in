@@ -6,9 +6,10 @@ interface TopBarProps {
   onLogout: () => void;
   onNotificationClick: (notification: NotificationItem) => void;
   onSessionExpired: () => void;
+  onProfileClick: () => void;
 }
 
-export default function TopBar({ title, onLogout, onNotificationClick, onSessionExpired }: TopBarProps) {
+export default function TopBar({ title, onLogout, onNotificationClick, onSessionExpired, onProfileClick }: TopBarProps) {
   return (
     <div className="d-flex align-items-center justify-content-between border-bottom px-4 py-3">
       <button
@@ -24,6 +25,14 @@ export default function TopBar({ title, onLogout, onNotificationClick, onSession
 
       <div className="d-flex align-items-center">
         <NotificationBell onNotificationClick={onNotificationClick} onSessionExpired={onSessionExpired} />
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm me-2"
+          aria-label="Mon profil"
+          onClick={onProfileClick}
+        >
+          <i className="bi bi-person-circle"></i>
+        </button>
         <button type="button" className="btn btn-outline-danger btn-sm" onClick={onLogout}>
           <i className="bi bi-box-arrow-right me-1"></i>
           Log out

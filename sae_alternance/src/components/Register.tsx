@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { register } from "../services/Api";
+import SportProfileFields from "./SportProfileFields.tsx";
+import {
+    emptySportProfile,
+    toProfileInput,
+    validateSportProfile,
+    type SportProfileValues,
+} from "../utils/profile";
 
 interface RegisterProps {
     onSuccess: () => void;
@@ -12,10 +19,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
     const [password, setPassword] = useState("");
     const [email, setEmail] = useState("");
     // const [gender, setGender] = useState<"M" | "F" | "O">("M");
-    const [height_cm, setHeightCm] = useState<number | "" >("");
-    const [weight_kg, setWeightKg] = useState<number | "" >("");
-    const [main_sport, setMainSport] = useState("running");
-    const [birth_date, setBirthDate] = useState("");
+    const [sportProfile, setSportProfile] = useState<SportProfileValues>(emptySportProfile);
 
     // États pour les erreurs et le chargement
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -37,13 +41,8 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
         if (!password) newErrors.password = "Le mot de passe est obligatoire.";
         else if (password.length < 8) newErrors.password = "Le mot de passe doit contenir au moins 8 caractères.";
 
-        if (height_cm !== "" && (height_cm < 50 || height_cm > 250)) {
-            newErrors.height_cm = "La taille doit être entre 50 et 250 cm.";
-        }
-
-        if (weight_kg !== "" && (weight_kg < 2 || weight_kg > 300)) {
-            newErrors.weight_kg = "Le poids doit être entre 2 et 300 kg.";
-        }
+        // Champs profil partagés avec la page Profile (mêmes bornes que le backend)
+        Object.assign(newErrors, validateSportProfile(sportProfile));
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -64,10 +63,8 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
                 password,
                 email,
                 // gender,
-                height_cm: height_cm === "" ? null : Number(height_cm),
-                weight_kg: weight_kg === "" ? null : Number(weight_kg),
-                main_sport,
-                birth_date: birth_date || undefined,
+                ...toProfileInput(sportProfile),
+                birth_date: sportProfile.birth_date || undefined,
             });
             onSuccess();  // Appelle la fonction de succès (redirection dans App.tsx)
         } catch (error) {
@@ -161,74 +158,15 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
                         {/*    </select>*/}
                         {/*</div>*/}
 
-                        {/* Taille (cm) */}
-                        <div className="mb-3">
-                            <label htmlFor="height_cm" className="form-label">
-                                Taille (cm)
-                            </label>
-                            <input
-                                id="height_cm"
-                                type="number"
-                                className={`form-control ${errors.height_cm ? "is-invalid" : ""}`}
-                                value={height_cm}
-                                onChange={(e) => setHeightCm(e.target.value === "" ? "" : Number(e.target.value))}
-                            />
-                            {errors.height_cm && (
-                                <div className="invalid-feedback">{errors.height_cm}</div>
-                            )}
-                        </div>
-
-                        {/* Poids (kg) */}
-                        <div className="mb-3">
-                            <label htmlFor="weight_kg" className="form-label">
-                                Poids (kg)
-                            </label>
-                            <input
-                                id="weight_kg"
-                                type="number"
-                                step="0.1"
-                                className={`form-control ${errors.weight_kg ? "is-invalid" : ""}`}
-                                value={weight_kg}
-                                onChange={(e) => setWeightKg(e.target.value === "" ? "" : Number(e.target.value))}
-                            />
-                            {errors.weight_kg && (
-                                <div className="invalid-feedback">{errors.weight_kg}</div>
-                            )}
-                        </div>
-
-                        {/* Sport principal */}
-                        <div className="mb-3">
-                            <label htmlFor="main_sport" className="form-label">
-                                Sport principal
-                            </label>
-                            <select
-                                id="main_sport"
-                                className="form-select"
-                                value={main_sport}
-                                onChange={(e) => setMainSport(e.target.value)}
-                            >
-                                <option value="running">Course à pied</option>
-                                <option value="cycling">Cyclisme</option>
-                                <option value="swimming">Natation</option>
-                                <option value="walking">Marche</option>
-                                <option value="strength">Musculation</option>
-                                <option value="other">Autre</option>
-                            </select>
-                        </div>
-
-                        {/* Date de naissance */}
-                        <div className="mb-3">
-                            <label htmlFor="birth_date" className="form-label">
-                                Date de naissance
-                            </label>
-                            <input
-                                id="birth_date"
-                                type="date"
-                                className="form-control"
-                                value={birth_date}
-                                onChange={(e) => setBirthDate(e.target.value)}
-                            />
-                        </div>
+                        {/* Champs profil partagés avec la page Profile */}
+                        <SportProfileFields
+                            idPrefix="register"
+                            values={sportProfile}
+                            errors={errors}
+                            onChange={(field, value) =>
+                                setSportProfile((prev) => ({ ...prev, [field]: value }))
+                            }
+                        />
 
                         {/* Boutons */}
                         <div className="d-grid gap-2">
