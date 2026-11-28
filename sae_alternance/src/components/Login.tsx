@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { login } from "../services/Api";
+import PasswordInput from "./PasswordInput";
 
 
 interface LoginProps {
@@ -28,8 +29,8 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
     try {
       await login(username, password);
       onSuccess();
-    } catch {
-      setError("Invalid username or password");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not log in.");
     } finally {
       setIsLoading(false);
     }
@@ -62,12 +63,10 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
               <label htmlFor="password" className="form-label">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
-                className="form-control"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={setPassword}
                 autoComplete="current-password"
                 required
               />
@@ -88,7 +87,7 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
                 className="btn btn-outline-secondary w-100 mt-2"
                 onClick={onSwitchToRegister}
             >
-              Créer un compte
+              Create an account
             </button>
           </form>
         </div>

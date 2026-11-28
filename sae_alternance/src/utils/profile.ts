@@ -27,11 +27,11 @@ export function validateSportProfile(values: SportProfileValues): Record<string,
     const errors: Record<string, string> = {};
 
     if (values.height_cm !== "" && (values.height_cm < PROFILE_HEIGHT_MIN || values.height_cm > PROFILE_HEIGHT_MAX)) {
-        errors.height_cm = `La taille doit être entre ${PROFILE_HEIGHT_MIN} et ${PROFILE_HEIGHT_MAX} cm.`;
+        errors.height_cm = `Height must be between ${PROFILE_HEIGHT_MIN} and ${PROFILE_HEIGHT_MAX} cm.`;
     }
 
     if (values.weight_kg !== "" && (values.weight_kg < PROFILE_WEIGHT_MIN || values.weight_kg > PROFILE_WEIGHT_MAX)) {
-        errors.weight_kg = `Le poids doit être entre ${PROFILE_WEIGHT_MIN} et ${PROFILE_WEIGHT_MAX} kg.`;
+        errors.weight_kg = `Weight must be between ${PROFILE_WEIGHT_MIN} and ${PROFILE_WEIGHT_MAX} kg.`;
     }
 
     return errors;

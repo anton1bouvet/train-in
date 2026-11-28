@@ -22,16 +22,44 @@ const API_URL = "http://127.0.0.1:8000/api"; //Our django address and port
 const ACCESS_KEY = "access_token";
 const REFRESH_KEY = "refresh_token";
 
+//POST JSON sans authentification (login, refresh, register...) : boilerplate partagé
+async function postJson(path: string, data: unknown): Promise<Response> {
+    return fetch(`${API_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+    });
+}
+
 //Reads the error messages sent by Django ({"field": ["message"]}) into one readable string
 async function readError(response: Response, fallback: string): Promise<string> {
+    return (await readFieldErrors(response, fallback)).message;
+}
+
+//Error carrying the per-field messages sent by Django ({"field": ["message"]}),
+//so the UI can display each message under its input instead of one opaque blob
+export class ApiValidationError extends Error {
+    fields: Record<string, string>;
+
+    constructor(fields: Record<string, string>, fallback: string) {
+        const messages = Object.entries(fields).map(([field, msg]) => `${field}: ${msg}`);
+        super(messages.length > 0 ? messages.join(" | ") : fallback);
+        this.name = "ApiValidationError";
+        this.fields = fields;
+    }
+}
+
+//Reads Django's field errors ({"field": ["message"]}) into an ApiValidationError
+async function readFieldErrors(response: Response, fallback: string): Promise<ApiValidationError> {
     try {
         const data: Record<string, string[] | string> = await response.json();
-        const messages = Object.entries(data).map(([field, msg]) =>
-            `${field}: ${Array.isArray(msg) ? msg.join(" ") : msg}`
-        );
-        return messages.length > 0 ? messages.join(" | ") : fallback;
+        const fields: Record<string, string> = {};
+        for (const [field, msg] of Object.entries(data)) {
+            fields[field] = Array.isArray(msg) ? msg.join(" ") : msg;
+        }
+        return new ApiValidationError(fields, fallback);
     } catch {
-        return fallback;
+        return new ApiValidationError({}, fallback);
     }
 }
 
@@ -39,11 +67,7 @@ async function refreshAccessToken(): Promise<boolean> {
     const refresh = localStorage.getItem(REFRESH_KEY);
     if (!refresh) return false;
 
-    const response = await fetch(`${API_URL}/token/refresh/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh }),
-    });
+    const response = await postJson("/token/refresh/", { refresh });
 
     if (!response.ok) return false;
 
@@ -131,16 +155,21 @@ export interface RegisterResponse {
     refresh: string;
 }
 
-export async function register(userData: RegisterInput): Promise<RegisterResponse> {
-    const response = await fetch(`${API_URL}/register/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(userData),
-    });
+export async function validateAccount(userData: RegisterInput): Promise<void> {
+    const response = await postJson("/register/validate/", userData);
 
     if (!response.ok) {
-        const errorData = await readError(response, "Registration failed");
-        throw new Error(errorData);
+        throw await readFieldErrors(response, "Could not verify your information.");
+    }
+}
+
+export async function register(userData: RegisterInput): Promise<RegisterResponse> {
+    const response = await postJson("/register/", userData);
+
+    if (!response.ok) {
+        //On lance une ApiValidationError avec les erreurs champ par champ (ex: "password": [...]),
+        //pour que Register.tsx puisse les afficher sous chaque input
+        throw await readFieldErrors(response, "Registration failed");
     }
 
     const data: RegisterResponse = await response.json();
@@ -152,14 +181,10 @@ export async function register(userData: RegisterInput): Promise<RegisterRespons
 }
 
 export async function login(username: string, password: string): Promise<void> {
-    const response = await fetch(`${API_URL}/token/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-    });
+    const response = await postJson("/token/", { username, password });
 
     if (!response.ok) {
-        throw new Error("Invalid username or password");
+        throw new Error("Invalid username or password.");
     }
 
     const data: { access: string; refresh: string } = await response.json();
