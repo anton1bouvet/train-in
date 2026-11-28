@@ -17,6 +17,7 @@ from rest_framework.generics import (
     RetrieveUpdateDestroyAPIView,
     get_object_or_404,
 )
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -679,25 +680,46 @@ class NotificationReadView(APIView):
 
 #========== Register View ==========
 
+def validated_registration_serializers(data):
+    """Construit et valide les deux serializers de l'inscription (compte + profil).
+    Utilisé par RegisterValidateView (vérification seule) et RegisterView (création),
+    qui doivent appliquer EXACTEMENT les mêmes règles."""
+    user_serializer = UserSerializer(data=data)
+    user_serializer.is_valid(raise_exception=True)
+    profile_serializer = ProfileSerializer(data=data)
+    profile_serializer.is_valid(raise_exception=True)
+    return user_serializer, profile_serializer
+
+
+class RegisterValidateView(APIView):
+    """POST /api/register/validate/ : vérifie les infos de l'étape 1 (username, email,
+    password, date de naissance) SANS rien créer, pour que le frontend puisse
+    signaler « username déjà pris » dès la fin de l'étape 1 plutôt qu'à la soumission finale.
+    Renvoie 200 si tout est bon, 400 avec les erreurs champ par champ sinon.
+    NB : le register final revalide tout (l'endpoint ne remplace pas la validation)."""
+    def post(self, request):
+        validated_registration_serializers(request.data)
+        return Response({"valid": True})
+
 class RegisterView(APIView):
     def post(self, request):
-        # 1. Validation et création de l'utilisateur
-        user_serializer = UserSerializer(data=request.data)
-        user_serializer.is_valid(raise_exception=True)
-        user = user_serializer.save()
+        # 1. Valider TOUTES les données avant d'écrire quoi que ce soit en base :
+        #    sinon un profil invalide laisserait un utilisateur orphelin sans profil,
+        #    et une nouvelle tentative échouerait sur "nom d'utilisateur déjà pris".
+        user_serializer, profile_serializer = validated_registration_serializers(request.data)
 
-        # 2. Validation et création du profil (règles dans ProfileSerializer : âge min 16 ans, etc.)
-        profile_serializer = ProfileSerializer(data=request.data)
-        profile_serializer.is_valid(raise_exception=True)
-        profile = profile_serializer.save(user=user)
+        # 2. Création utilisateur + profil dans une seule transaction (atomicité garantie
+        #    même si un signal ou une contrainte base de données échoue entre les deux)
+        with transaction.atomic():
+            user = user_serializer.save()
+            profile = profile_serializer.save(user=user)
 
         # 3. Génération du token JWT
-        from rest_framework_simplejwt.tokens import RefreshToken
         refresh = RefreshToken.for_user(user)
 
         # 4. Retour de la réponse
         return Response({
-            "message": "Compte créé avec succès !",
+            "message": "Account created successfully!",
             "user": user_serializer.data,
             "profile": ProfileSerializer(profile).data,
             "access": str(refresh.access_token),
@@ -714,7 +736,7 @@ class ProfileView(APIView):
         return Response(ProfileSerializer(profile).data)
 
     def patch(self, request):
-        profile = Profile.objects.get_or_create(user=request.user)[0]
+        profile, _ = Profile.objects.get_or_create(user=request.user)
         serializer = ProfileSerializer(profile, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

@@ -187,28 +187,42 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = Profile
         fields = ["birth_date", "height_cm", "weight_kg", "main_sport"]
         extra_kwargs = {
-            # birth_date reste optionnel (l'utilisateur peut compléter son profil plus tard)
-            "birth_date": {"required": False},
+            # birth_date obligatoire : la règle des 16 ans minimum s'applique à tout le monde.
+            # (partial=True sur le PATCH de /api/profile/ reste possible ; allow_null=False
+            # interdit juste de remettre la date à vide une fois renseignée)
+            "birth_date": {
+                "required": True,
+                "allow_null": False,
+                "error_messages": {
+                    "required": "Birth date is required.",
+                    "null": "Birth date is required.",
+                },
+            },
         }
 
     def validate_birth_date(self, value):
+        # None est déjà rejeté par allow_null=False ; ici value est toujours une date
         if value > timezone.localdate():
-            raise serializers.ValidationError("La date de naissance ne peut pas être dans le futur.")
+            raise serializers.ValidationError("Birth date cannot be in the future.")
         age = timezone.localdate().year - value.year - (
             (timezone.localdate().month, timezone.localdate().day) < (value.month, value.day)
         )
         if age < 16:
-            raise serializers.ValidationError("Vous devez avoir au moins 16 ans pour vous inscrire.")
+            raise serializers.ValidationError("You must be at least 16 years old to register.")
         return value
 
     def validate_height_cm(self, value):
+        if value is None:
+            return value  # champ optionnel : None est valide, pas de comparaison
         if not (50 <= value <= 260):
-            raise serializers.ValidationError("La taille doit être comprise entre 50 et 260 cm.")
+            raise serializers.ValidationError("Height must be between 50 and 260 cm.")
         return value
 
     def validate_weight_kg(self, value):
+        if value is None:
+            return value  # champ optionnel : None est valide, pas de comparaison
         if not (20 <= value <= 500):
-            raise serializers.ValidationError("Le poids doit être compris entre 20 et 500 kg.")
+            raise serializers.ValidationError("Weight must be between 20 and 500 kg.")
         return value
 
 
@@ -228,9 +242,15 @@ class UserSerializer(serializers.ModelSerializer):
         }
 
     def validate_password(self, value):
+        # Le validateur UserAttributeSimilarityValidator compare le mot de passe au
+        # username/email : on lui passe un utilisateur "candidat" construit depuis les
+        # données du formulaire, sinon il n'a rien à comparer (l'utilisateur n'existe pas encore).
+        candidate = User(
+            username=self.initial_data.get("username", ""),
+            email=self.initial_data.get("email", ""),
+        )
         try:
-            # Appel des validateurs Django (mot de passe trop commun, similaire au username, etc.)
-            validate_password(value) # Validateurs Django (mot de passe trop commun, similaire au username, etc..)
+            validate_password(value, user=candidate)
         except DjangoValidationError as e:
             # Transforme les erreurs Django en erreurs DRF
             raise serializers.ValidationError(list(e.messages))
@@ -238,10 +258,17 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_username(self, value):
         if User.objects.filter(username__iexact=value).exists():
-            raise serializers.ValidationError("Ce nom d'utilisateur est déjà pris.")
+            raise serializers.ValidationError("This username is already taken.")
         if not value.isalnum():
-            raise serializers.ValidationError("Le nom d'utilisateur ne peut contenir que des lettres et des chiffres.")
+            raise serializers.ValidationError("Username can only contain letters and numbers.")
         return value
+
+    def validate_email(self, value):
+        # Le modèle User de Django n'impose pas l'unicité de l'email : on la vérifie ici,
+        # sinon deux comptes peuvent partager la même adresse.
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("This email is already in use.")
+        return value.lower()
 
     def create(self, validated_data):
         user = User.objects.create_user(
