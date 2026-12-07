@@ -3,6 +3,7 @@ import ActivityForm from "./ActivityForm.tsx";
 import { getStudentActivities, getStudents } from "../services/Api";
 import type { Activity, Student } from "../services/Api";
 import { formatDateTime, getPlannedState, plannedStateStyle } from "../utils/activity";
+import { UI_LOCALE } from "../utils/time";
 
 interface StudentsProps {
   onSessionExpired: () => void;
@@ -135,7 +136,7 @@ export default function Students({ onSessionExpired, onOpenReview }: StudentsPro
                 <p className="mb-1 small">
                   Last activity:{" "}
                   {s.last_activity
-                    ? `${s.last_activity.title} (${new Date(s.last_activity.started_at).toLocaleDateString()})`
+                    ? `${s.last_activity.title} (${new Date(s.last_activity.started_at).toLocaleDateString(UI_LOCALE)})`
                     : "none"}
                 </p>
                 <p className="mb-0 small text-muted">{s.upcoming_planned} upcoming planned session(s)</p>

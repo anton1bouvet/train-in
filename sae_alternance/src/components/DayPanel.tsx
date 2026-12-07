@@ -3,6 +3,7 @@ import { createNote, deleteNote, updateNote } from "../services/Api";
 import type { Note, NoteColor } from "../services/Api";
 import { eventStyle, formatDateTime, noteColors } from "../utils/activity";
 import type { CalendarEvent } from "../utils/activity";
+import { UI_LOCALE } from "../utils/time";
 
 interface DayPanelProps {
   dateKey: string;
@@ -70,7 +71,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
     setEditingId(null);
   };
 
-  const title = new Date(`${dateKey}T00:00:00`).toLocaleDateString(undefined, {
+  const title = new Date(`${dateKey}T00:00:00`).toLocaleDateString(UI_LOCALE, {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
 

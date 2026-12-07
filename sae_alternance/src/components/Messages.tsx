@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getConversations, getThread, sendMessage } from "../services/Api";
 import type { ChatMessage, Conversation } from "../services/Api";
+import { UI_LOCALE } from "../utils/time";
 
 interface MessagesProps {
   onSessionExpired: () => void;
@@ -12,8 +13,8 @@ const REFRESH_MS = 5000;
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString()} ${time}`;
+  const time = d.toLocaleTimeString(UI_LOCALE, { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(UI_LOCALE)} ${time}`;
 }
 
 export default function Messages({ onSessionExpired, initialUserId = null }: MessagesProps) {

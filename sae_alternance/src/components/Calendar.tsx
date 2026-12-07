@@ -3,6 +3,7 @@ import DayPanel from "./DayPanel.tsx";
 import { getActivities, getNotes, getPlannedActivities } from "../services/Api";
 import type { Activity, Note } from "../services/Api";
 import { dateKey, eventStyle, groupEventsByDay, groupNotesByDay, noteColors } from "../utils/activity";
+import { UI_LOCALE } from "../utils/time";
 
 interface CalendarProps {
   onSessionExpired: () => void;
@@ -56,7 +57,7 @@ export default function Calendar({ onSessionExpired, onOpenReview }: CalendarPro
   const todayKey = dateKey(new Date());
   const changeMonth = (delta: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
   const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: "short" })
+    new Date(2024, 0, 1 + i).toLocaleDateString(UI_LOCALE, { weekday: "short" })
   );
 
   return (
@@ -78,7 +79,7 @@ export default function Calendar({ onSessionExpired, onOpenReview }: CalendarPro
           </button>
         </div>
         <h5 className="mb-0 text-capitalize">
-          {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+          {month.toLocaleDateString(UI_LOCALE, { month: "long", year: "numeric" })}
         </h5>
       </div>
 

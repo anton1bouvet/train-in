@@ -40,7 +40,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
             })
             .catch((err: Error) => {
                 if (err.message === "Session expired") onSessionExpired();
-                else setServerError("Impossible de charger votre profil.");
+                else setServerError("Could not load your profile.");
             });
     }, [onSessionExpired]);
 
@@ -66,9 +66,9 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
 
         try {
             await updateProfile(toProfileInput(sportProfile));
-            setSuccess("Profil enregistré avec succès !");
+            setSuccess("Profile saved.");
         } catch (error) {
-            setServerError(error instanceof Error ? error.message : "Une erreur est survenue.");
+            setServerError(error instanceof Error ? error.message : "Something went wrong.");
         } finally {
             setIsLoading(false);
         }
@@ -80,7 +80,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
                 <div className="card shadow-sm">
                     <div className="card-body p-4">
                         <h5 className="fw-bold mb-3">
-                            <i className="bi bi-person me-2"></i>Mon profil
+                            <i className="bi bi-person me-2"></i>My profile
                         </h5>
 
                         {serverError && (
@@ -93,7 +93,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
                         {/* Lecture seule : identifiant du compte */}
                         <div className="mb-3">
                             <label htmlFor="profile_username" className="form-label">
-                                Nom d'utilisateur
+                                Username
                             </label>
                             <input
                                 id="profile_username"
@@ -113,7 +113,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
                                     className="btn btn-primary"
                                     disabled={isLoading}
                                 >
-                                    {isLoading ? "Enregistrement..." : "Enregistrer"}
+                                    {isLoading ? "Saving..." : "Save"}
                                 </button>
                             </div>
                         </form>

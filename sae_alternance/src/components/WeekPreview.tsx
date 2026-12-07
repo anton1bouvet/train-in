@@ -4,6 +4,7 @@ import { getActivities, getNotes, getPlannedActivities } from "../services/Api";
 import type { Activity, Note } from "../services/Api";
 import { dateKey, eventStyle, groupEventsByDay, groupNotesByDay, noteColors } from "../utils/activity";
 import { mondayOf } from "../utils/nutrition";
+import { UI_LOCALE } from "../utils/time";
 
 interface WeekPreviewProps {
   onNavigate: (page: string) => void;
@@ -44,7 +45,7 @@ export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired
   const eventsByDay = groupEventsByDay(planned, done);
   const notesByDay = groupNotesByDay(notes);
 
-  const range = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+  const range = `${days[0].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short" })}`;
 
   return (
     <Card title={`This week · ${range}`} icon="bi-calendar-week" onClick={() => onNavigate("Calendar")} isLoading={isLoading} error={error} size="wide">
@@ -63,15 +64,26 @@ export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired
             return (
               <div key={key} className={`border rounded p-2 ${isToday ? "border-primary border-2" : ""}`} style={{ minWidth: 0, minHeight: 110 }}>
                 <div className={`small mb-2 text-capitalize ${isToday ? "text-primary fw-bold" : "text-muted"}`}>
-                  {day.toLocaleDateString(undefined, { weekday: "short" })} {day.getDate()}
+                  {day.toLocaleDateString(UI_LOCALE, { weekday: "short" })} {day.getDate()}
                 </div>
 
                 {shownEvents.map(({ activity, kind }) => (
+                  // Clickable inside a clickable Card: keyboard support + stopPropagation
+                  // so it does not trigger the Card's own navigation
                   <div
                     key={activity.id}
+                    role="button"
+                    tabIndex={0}
                     className={`badge ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
                     title={activity.title || activity.sport_label}
                     onClick={(e) => { e.stopPropagation(); onOpenReview(activity.id); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onOpenReview(activity.id);
+                      }
+                    }}
                   >
                     {activity.title || activity.sport_label}
                   </div>

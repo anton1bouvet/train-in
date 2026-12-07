@@ -3,6 +3,7 @@ import ActivityForm from "./ActivityForm.tsx";
 import ShareModal from "./ShareModal.tsx";
 import { deleteActivity, getActivities } from "../services/Api";
 import type { Activity } from "../services/Api";
+import { UI_LOCALE } from "../utils/time";
 
 interface ActivitiesProps {
   onSessionExpired: () => void;
@@ -75,7 +76,7 @@ export default function Activities({ onSessionExpired, onOpenReview }: Activitie
             <tbody>
               {activities.map((a) => (
                 <tr key={a.id} role="button" onClick={() => onOpenReview(a.id)}>
-                  <td>{new Date(a.started_at).toLocaleDateString()}</td>
+                  <td>{new Date(a.started_at).toLocaleDateString(UI_LOCALE)}</td>
                   <td>
                     {a.title || "-"}
                     {a.shared_by && (

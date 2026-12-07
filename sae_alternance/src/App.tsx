@@ -326,7 +326,10 @@ function Shell() {
           onSelect={(label) => navigate(PAGE_TO_PATH[label] ?? "/")}
           isCoach={isCoach}
         />
-        <main className="col p-0">
+        {/* min-width: 0: a flex item refuses to shrink below its content size by default,
+            which pushed the whole page wider than the viewport on mobile (tables, long rows).
+            With it, inner overflow containers (.table-responsive, the week strip) scroll locally. */}
+        <main className="col p-0" style={{ minWidth: 0 }}>
           <TopBar
             title={titleFromPathname(location.pathname)}
             onLogout={handleLogout}

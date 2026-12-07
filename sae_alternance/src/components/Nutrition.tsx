@@ -4,6 +4,7 @@ import { deleteMeal, getMeals, updateMeal } from "../services/Api";
 import type { Meal } from "../services/Api";
 import { dateKey } from "../utils/activity";
 import { macrosText, mealIcon, mondayOf, sortMeals, sumMeals } from "../utils/nutrition";
+import { UI_LOCALE } from "../utils/time";
 
 interface NutritionProps {
   onSessionExpired: () => void;
@@ -71,7 +72,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
     { label: "Fat", value: `${planned.fat_g} g` },
   ];
 
-  const range = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+  const range = `${days[0].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
     <div style={{ maxWidth: 820 }}>
@@ -115,7 +116,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
           <div key={key} className={`card shadow-sm mb-3 ${isToday ? "border-primary" : ""}`}>
             <div className="card-header d-flex justify-content-between align-items-center">
               <span className={`fw-semibold text-capitalize ${isToday ? "text-primary" : ""}`}>
-                {day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+                {day.toLocaleDateString(UI_LOCALE, { weekday: "long", day: "numeric", month: "long" })}
               </span>
               <span className="d-flex align-items-center gap-3">
                 {dayMeals.length > 0 && <small className="text-muted">{total.calories} kcal</small>}

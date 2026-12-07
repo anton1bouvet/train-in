@@ -1,0 +1,23 @@
+/*
+ * Global styles. Kept minimal on purpose: Bootstrap carries the layout.
+ * Only app-wide rules that Bootstrap does not provide live here.
+ */
+
+/* Flex items refuse by default to shrink below their content size (min-width: auto),
+   so a wide child (the 7-day week strip, a data table) stretched the whole page
+   horizontally on small screens instead of letting its overflow-x container scroll.
+   Letting every grid/flex column shrink makes .table-responsive and the week strip
+   scroll locally. */
+.row > * {
+  min-width: 0;
+}
+
+/* Keyboard focus ring for clickable non-button elements.
+   Bootstrap only draws focus rings on .btn / .form-control, so the clickable
+   cards (div[role="button"]) and the calendar pills in WeekPreview were
+   focusable but invisible to keyboard users. */
+.card[role="button"]:focus-visible,
+.badge[role="button"]:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}

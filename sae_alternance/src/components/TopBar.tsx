@@ -28,14 +28,20 @@ export default function TopBar({ title, onLogout, onNotificationClick, onSession
         <button
           type="button"
           className="btn btn-outline-secondary btn-sm me-2"
-          aria-label="Mon profil"
+          aria-label="My profile"
           onClick={onProfileClick}
         >
           <i className="bi bi-person-circle"></i>
         </button>
-        <button type="button" className="btn btn-outline-danger btn-sm" onClick={onLogout}>
-          <i className="bi bi-box-arrow-right me-1"></i>
-          Log out
+        {/* Icon-only on small screens so the bar never overflows the viewport */}
+        <button
+          type="button"
+          className="btn btn-outline-danger btn-sm"
+          onClick={onLogout}
+          aria-label="Log out"
+        >
+          <i className="bi bi-box-arrow-right me-md-1"></i>
+          <span className="d-none d-md-inline">Log out</span>
         </button>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Stars from "./Stars.tsx";
 import { createComment, deleteComment, getComments } from "../services/Api";
 import type { ActivityComment } from "../services/Api";
+import { UI_LOCALE } from "../utils/time";
 
 interface CommentsSectionProps {
   activityIds: number[];
@@ -81,7 +82,7 @@ export default function CommentsSection({ activityIds, targetId, isOwner, onSess
                   <strong>{c.author}</strong>
                   {c.author_is_coach && <span className="badge bg-primary ms-2">Coach</span>}
                   {c.kind === "review" && <span className="badge bg-warning text-dark ms-2">Session review</span>}
-                  <span className="text-muted ms-2">{new Date(c.created_at).toLocaleString()}</span>
+                  <span className="text-muted ms-2">{new Date(c.created_at).toLocaleString(UI_LOCALE)}</span>
                 </small>
                 {mine && (
                   <button

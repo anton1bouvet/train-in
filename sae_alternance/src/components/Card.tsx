@@ -35,7 +35,18 @@ export default function Card({ title, icon, children, onClick, isLoading = false
         // accessibilité clavier pour les cards cliquables
         role={clickable ? "button" : undefined}
         tabIndex={clickable ? 0 : undefined}
-        onKeyDown={clickable ? (e) => { if (e.key === "Enter") onClick(); } : undefined}
+        // Enter AND Space activate a role="button" element (Space also scrolls the page,
+        // so it must be prevented); both keys get the same behavior as a real button
+        onKeyDown={
+          clickable
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onClick();
+                }
+              }
+            : undefined
+        }
       >
         <div className="card-body">
           <div className="d-flex align-items-center justify-content-between mb-3">

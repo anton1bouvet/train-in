@@ -4,6 +4,7 @@ import PeriodSelector from "./PeriodSelector.tsx";
 import { getPerformance } from "../services/Api";
 import type { PerformanceData, Period, SeriesPoint } from "../services/Api";
 import { chartLabel, formatDelta, formatDuration, previousLabels } from "../utils/stats";
+import { UI_LOCALE } from "../utils/time";
 
 interface PerformanceStatsProps {
   onSessionExpired: () => void;
@@ -89,7 +90,7 @@ export default function PerformanceStats({ onSessionExpired }: PerformanceStatsP
     return (
       <>
         <p className="text-muted">
-          {new Date(`${d.start}T00:00:00`).toLocaleDateString()} - {new Date(`${d.end}T00:00:00`).toLocaleDateString()}
+          {new Date(`${d.start}T00:00:00`).toLocaleDateString(UI_LOCALE)} - {new Date(`${d.end}T00:00:00`).toLocaleDateString(UI_LOCALE)}
         </p>
 
         {t.sessions === 0 ? (
