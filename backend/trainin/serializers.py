@@ -174,6 +174,7 @@ class ActivityCommentSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"kind": "Only a coach can write a session review."})
         else:
             attrs["rating"] = None
+        return attrs
 
 #================================== Register ==================================
 
