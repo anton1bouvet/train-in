@@ -57,7 +57,6 @@ class Profile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     birth_date = models.DateField(null=True, blank=True)
-    # gender = models.CharField(max_length=1, choices=Gender.choices, default=Gender.MALE)
     height_cm = models.PositiveSmallIntegerField(null=True, blank=True)
     weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     main_sport = models.CharField(

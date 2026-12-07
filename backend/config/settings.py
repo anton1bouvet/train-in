@@ -37,7 +37,8 @@ if not SECRET_KEY:
     raise ValueError("La variable DJANGO_SECRET_KEY est manquante.")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Activé en dev via DJANGO_DEBUG=true dans le .env ; désactivé par défaut.
+DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 
 ALLOWED_HOSTS = [
     "127.0.0.1",
