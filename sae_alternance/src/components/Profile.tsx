@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { getMe, getProfile, updateProfile } from "../services/Api";
-import type { Profile } from "../services/Api";
+import { getActivities, getMe, getProfile, updateProfile } from "../services/Api";
+import type { Activity, Profile } from "../services/Api";
 import SportProfileFields from "./SportProfileFields.tsx";
+import HealthStats from "./HealthStats.tsx";
 import {
     emptySportProfile,
     toProfileInput,
@@ -25,6 +26,10 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
     const [serverError, setServerError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    // Séances terminées : leurs FC enregistrées alimentent les stats cardio de la carte.
+    // statsNow fige l'heure de référence des fenêtres 7/30 jours au chargement.
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [statsNow, setStatsNow] = useState<number | null>(null);
 
     const isDirty = JSON.stringify(sportProfile) !== JSON.stringify(savedProfile);
 
@@ -48,6 +53,18 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
             .catch((err: Error) => {
                 if (err.message === "Session expired") onSessionExpired();
                 else setServerError("Could not load your profile.");
+            });
+
+        // Les séances ne bloquent pas l'affichage du profil : en cas d'échec,
+        // les stats cardio restent simplement en "—"
+        const referenceNow = Date.now();
+        getActivities()
+            .then((list) => {
+                setActivities(list);
+                setStatsNow(referenceNow);
+            })
+            .catch((err: Error) => {
+                if (err.message === "Session expired") onSessionExpired();
             });
     }, [onSessionExpired]);
 
@@ -83,9 +100,11 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
     };
 
     return (
-        <div className="row justify-content-center">
-            <div className="col-12 col-md-8 col-lg-6">
-                <div className="card shadow-sm">
+        <div className="row justify-content-center g-3">
+            {/* Desktop (lg+) : les deux cartes côte à côte pour tenir sans scroll ;
+                mobile : col-12, elles s'empilent verticalement. */}
+            <div className="col-12 col-lg-6">
+                <div className="card shadow-sm h-100">
                     <div className="card-body p-4">
                         <h5 className="fw-bold mb-3">
                             <i className="bi bi-person me-2"></i>My profile
@@ -127,6 +146,12 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
                         </form>
                     </div>
                 </div>
+            </div>
+
+            {/* Statistiques santé : champs du formulaire (IMC, âge, FC max) +
+                FC des séances enregistrées (âge cardio, FC repos, VO2max) */}
+            <div className="col-12 col-lg-6">
+                <HealthStats values={sportProfile} activities={activities} now={statsNow} />
             </div>
         </div>
     );

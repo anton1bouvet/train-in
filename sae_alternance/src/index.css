@@ -224,6 +224,60 @@ h1, h2, h3, h4, h5, h6, .display-4 {
   color: var(--ti-sage-dark);
 }
 
+/* Infobulles « comment c'est calculé » des stats santé : pur CSS, sans JS.
+   Le texte est porté par data-tip sur l'élément .tip ; apparition au survol
+   et au focus clavier (les tuiles sont tabIndex=0). Bulle au-dessus, fond
+   vert profond de la coquille. */
+.tip {
+  position: relative;
+  cursor: help;
+}
+
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 260px;
+  padding: 0.45rem 0.6rem;
+  background-color: var(--ti-green-deep);
+  color: #ffffff;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: left;
+  border-radius: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+  z-index: 1080;
+}
+
+.tip::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--ti-green-deep);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+  z-index: 1080;
+}
+
+.tip:hover::after,
+.tip:hover::before,
+.tip:focus-visible::after,
+.tip:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* Bars in the review verdicts follow the same tones. */
 .bg-blush {
   background-color: var(--ti-blush) !important;
@@ -391,7 +445,9 @@ h1, h2, h3, h4, h5, h6, .display-4 {
 
 @media (prefers-reduced-motion: reduce) {
   .side-shell .nav-link,
-  .btn {
+  .btn,
+  .tip::after,
+  .tip::before {
     transition: none;
   }
 }
