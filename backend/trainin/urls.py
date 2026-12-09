@@ -2,8 +2,8 @@
 
 
 from django.urls import path
-from .views import RegisterView, RegisterValidateView, ProfileView
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from .views import RegisterView, RegisterValidateView, ProfileView, ThrottledTokenObtainPairView
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views_social import (
     EventDetailView,
@@ -45,7 +45,7 @@ from .views import (
 
 urlpatterns = [
 
-    path("token/", TokenObtainPairView.as_view()), #Get identification token
+    path("token/", ThrottledTokenObtainPairView.as_view()), #Get identification token
 
     path("token/refresh/", TokenRefreshView.as_view()), #renew a token
     path("register/validate/", RegisterValidateView.as_view()), #check account info without creating it

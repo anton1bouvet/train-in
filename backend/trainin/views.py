@@ -18,6 +18,7 @@ from rest_framework.generics import (
     get_object_or_404,
 )
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -43,6 +44,7 @@ from .notifications import notification_payload, notify
 from .permissions import IsCoach, is_coach
 from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer, ProfileSerializer, UserSerializer
 from .stats import PERIODS, performance_stats
+from .throttles import RegisterThrottle, TokenThrottle
 
 
 def user_activities(user):
@@ -680,6 +682,13 @@ class NotificationReadView(APIView):
 
 #========== Register View ==========
 
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    """POST /api/token/ : connexion JWT, throttlée pour borner le brute-force
+    de mots de passe (voir trainin/throttles.py)."""
+
+    throttle_classes = [TokenThrottle]
+
+
 def validated_registration_serializers(data):
     """Construit et valide les deux serializers de l'inscription (compte + profil).
     Utilisé par RegisterValidateView (vérification seule) et RegisterView (création),
@@ -697,11 +706,19 @@ class RegisterValidateView(APIView):
     signaler « username déjà pris » dès la fin de l'étape 1 plutôt qu'à la soumission finale.
     Renvoie 200 si tout est bon, 400 avec les erreurs champ par champ sinon.
     NB : le register final revalide tout (l'endpoint ne remplace pas la validation)."""
+    # Endpoint public qui répond « username/email déjà pris » : throttlé pour
+    # rendre l'énumération de comptes coûteuse (voir trainin/throttles.py).
+    throttle_classes = [RegisterThrottle]
+
     def post(self, request):
         validated_registration_serializers(request.data)
         return Response({"valid": True})
 
 class RegisterView(APIView):
+    # Endpoint public de création de compte : même budget que la validation
+    # ci-dessus (anti création en masse, voir trainin/throttles.py).
+    throttle_classes = [RegisterThrottle]
+
     def post(self, request):
         # 1. Valider TOUTES les données avant d'écrire quoi que ce soit en base :
         #    sinon un profil invalide laisserait un utilisateur orphelin sans profil,

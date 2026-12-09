@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
 import { login } from "../services/Api";
 import PasswordInput from "./PasswordInput";
+import { useEnterSubmits } from "../hooks/useEnterSubmits";
 
 
 interface LoginProps {
@@ -21,30 +22,7 @@ export default function Login({ onSuccess, onSwitchToRegister }: Readonly<LoginP
 
   const formRef = useRef<HTMLFormElement | null>(null);
 
-  // Enter submits from any field, bypassing whatever blocks the browser's
-  // implicit submission (autofilled fields, date pickers, focus quirks).
-  // Attached imperatively (not as a JSX prop) so the listener does not sit
-  // on a non-interactive element.
-  useEffect(() => {
-    const form = formRef.current;
-    if (form === null) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (
-        event.key === "Enter" &&
-        !event.shiftKey &&
-        target.tagName !== "BUTTON" &&
-        target.tagName !== "TEXTAREA"
-      ) {
-        event.preventDefault();
-        form.requestSubmit();
-      }
-    };
-
-    form.addEventListener("keydown", onKeyDown);
-    return () => form.removeEventListener("keydown", onKeyDown);
-  }, []);
+  useEnterSubmits(formRef);
 
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {

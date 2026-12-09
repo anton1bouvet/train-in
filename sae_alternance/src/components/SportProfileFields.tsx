@@ -1,4 +1,5 @@
 import type { SportProfileValues } from "../utils/profile";
+import { sportOptions } from "../utils/activity";
 
 interface SportProfileFieldsProps {
     values: SportProfileValues;
@@ -73,12 +74,12 @@ export default function SportProfileFields({ values, errors, onChange, idPrefix 
                         value={values.main_sport}
                         onChange={(e) => onChange("main_sport", e.target.value)}
                     >
-                        <option value="running">Running</option>
-                        <option value="cycling">Cycling</option>
-                        <option value="swimming">Swimming</option>
-                        <option value="walking">Walking</option>
-                        <option value="strength">Strength training</option>
-                        <option value="other">Other</option>
+                        {/* Même source que ActivityForm et EventForm */}
+                        {sportOptions.map((s) => (
+                            <option key={s.value} value={s.value}>
+                                {s.label}
+                            </option>
+                        ))}
                     </select>
                     {errors.main_sport && (
                         <div className="invalid-feedback">{errors.main_sport}</div>

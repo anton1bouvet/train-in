@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
 import { register, validateAccount, ApiValidationError } from "../services/Api";
 import PasswordInput from "./PasswordInput";
 import SportProfileFields from "./SportProfileFields.tsx";
+import { useEnterSubmits } from "../hooks/useEnterSubmits";
 import {
+    birthDateAgeError,
     emptySportProfile,
     toProfileInput,
     validateSportProfile,
@@ -34,30 +36,8 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
     const updateProfile = (field: keyof SportProfileValues, value: string | number) =>
         setSportProfile((prev) => ({ ...prev, [field]: value }));
 
-    // Enter submits from any field, bypassing whatever blocks the browser's
-    // implicit submission (autofilled fields, date pickers, focus quirks).
-    // Attached imperatively (not as a JSX prop) so the listener does not sit
-    // on a non-interactive element.
-    useEffect(() => {
-        const form = formRef.current;
-        if (form === null) return;
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement;
-            if (
-                event.key === "Enter" &&
-                !event.shiftKey &&
-                target.tagName !== "BUTTON" &&
-                target.tagName !== "TEXTAREA"
-            ) {
-                event.preventDefault();
-                form.requestSubmit();
-            }
-        };
-
-        form.addEventListener("keydown", onKeyDown);
-        return () => form.removeEventListener("keydown", onKeyDown);
-    }, [step]);
+    // [step] : le <form> est recréé à chaque étape, il faut ré-accrocher l'écouteur.
+    useEnterSubmits(formRef, [step]);
 
     const applyApiError = (error: unknown, backToStep1 = false) => {
         if (error instanceof ApiValidationError && Object.keys(error.fields).length > 0) {
@@ -86,6 +66,11 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
         else if (password.length < 8) newErrors.password = "Password must be at least 8 characters.";
 
         if (!sportProfile.birth_date) newErrors.birth_date = "Birth date is required.";
+        else {
+            // Règle des 16 ans : même contrôle que le backend, mais sans attendre le serveur
+            const ageError = birthDateAgeError(sportProfile.birth_date);
+            if (ageError) newErrors.birth_date = ageError;
+        }
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;

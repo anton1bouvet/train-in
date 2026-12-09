@@ -46,11 +46,6 @@ class ActivityStatus(models.TextChoices):
     DONE = "done", "Done"
 
 
-class Gender(models.TextChoices):
-    MALE = "M", "Homme"
-    FEMALE = "F", "Femme"
-    OTHER = "O", "Autre"
-
 class Profile(models.Model):
 
     user = models.OneToOneField(

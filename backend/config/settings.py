@@ -164,6 +164,14 @@ REST_FRAMEWORK = {
         
         "rest_framework.authentication.SessionAuthentication",
     ],
+    # Débits des throttles anonymes (trainin/throttles.py) sur les endpoints publics :
+    # inscription + vérification d'inscription (anti-énumération de comptes) et
+    # connexion (anti brute-force). Choix volontairement souple pour ne pas
+    # pénaliser un usage légitime ni une démo où plusieurs machines partagent la même IP.
+    "DEFAULT_THROTTLE_RATES": {
+        "register": "20/hour",
+        "token": "60/hour",
+    },
 }
  
 SIMPLE_JWT = {
