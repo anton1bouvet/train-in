@@ -10,12 +10,12 @@ interface StudentsProps {
   onOpenReview: (id: number) => void;
 }
 
-// Liste des activités d'un élève (vue du coach)
+// A student's activity list (coach view)
 function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Readonly<StudentsProps & { student: Student; onBack: () => void }>) {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Read
 
       <div className="list-group">
         {activities.map((a) => {
-          // Séance prévue : à venir / accomplie / manquée. Séance réalisée : "Done"
+          // Planned session: upcoming / completed / missed. Completed session: "Done"
           const state = a.status === "planned" ? plannedStateStyle[getPlannedState(a)] : null;
           return (
             <button
@@ -91,7 +91,7 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Read
   );
 }
 
-// Page "My students" : la liste des élèves, puis le détail de l'un d'eux
+// "My students" page: the student list, then one student's detail
 export default function Students({ onSessionExpired, onOpenReview }: Readonly<StudentsProps>) {
   const [students, setStudents] = useState<Student[]>([]);
   const [error, setError] = useState<string | null>(null);

@@ -5,16 +5,15 @@ interface SportProfileFieldsProps {
     values: SportProfileValues;
     errors: Record<string, string>;
     onChange: (field: keyof SportProfileValues, value: string | number) => void;
-    // Préfixe des id/htmlFor : permet d'utiliser le composant deux fois sur une même page (register + profil)
+    // Prefix of the id/htmlFor: lets the component be used twice on one page (register + profile)
     idPrefix?: string;
-    // Sous-ensemble de champs à afficher (défaut : les 4). L'inscription en 2 étapes
-    // affiche la date de naissance à l'étape 1 et le reste à l'étape 2.
+    // Subset of fields to display (default: all 4). The 2-step registration
+    // shows the birth date at step 1 and the rest at step 2.
     fields?: (keyof SportProfileValues)[];
-    // Champs facultatifs : ajoute « (optional) » à leur libellé (inscription étape 2)
+    // Optional fields: adds "(optional)" to their label (registration step 2)
     optionalFields?: (keyof SportProfileValues)[];
 }
 
-// Bloc de champs profil partagé entre Register et Profile (taille, poids, sport, date de naissance)
 export default function SportProfileFields({ values, errors, onChange, idPrefix = "profile", fields, optionalFields = [] }: Readonly<SportProfileFieldsProps>) {
     const id = (name: string) => `${idPrefix}_${name}`;
     const show = (name: keyof SportProfileValues) => !fields || fields.includes(name);
@@ -25,7 +24,6 @@ export default function SportProfileFields({ values, errors, onChange, idPrefix 
         <>
             {show("height_cm") && (
                 <div className="mb-3">
-                    {/* Taille (cm) */}
                     <label htmlFor={id("height_cm")} className="form-label">
                         {label("height_cm", "Height (cm)")}
                     </label>
@@ -44,7 +42,6 @@ export default function SportProfileFields({ values, errors, onChange, idPrefix 
 
             {show("weight_kg") && (
                 <div className="mb-3">
-                    {/* Poids (kg) */}
                     <label htmlFor={id("weight_kg")} className="form-label">
                         {label("weight_kg", "Weight (kg)")}
                     </label>
@@ -64,7 +61,6 @@ export default function SportProfileFields({ values, errors, onChange, idPrefix 
 
             {show("main_sport") && (
                 <div className="mb-3">
-                    {/* Sport principal */}
                     <label htmlFor={id("main_sport")} className="form-label">
                         {label("main_sport", "Main sport")}
                     </label>
@@ -74,7 +70,7 @@ export default function SportProfileFields({ values, errors, onChange, idPrefix 
                         value={values.main_sport}
                         onChange={(e) => onChange("main_sport", e.target.value)}
                     >
-                        {/* Même source que ActivityForm et EventForm */}
+                        {/* Same source as ActivityForm and EventForm */}
                         {sportOptions.map((s) => (
                             <option key={s.value} value={s.value}>
                                 {s.label}
@@ -89,7 +85,6 @@ export default function SportProfileFields({ values, errors, onChange, idPrefix 
 
             {show("birth_date") && (
                 <div className="mb-3">
-                    {/* Date de naissance */}
                     <label htmlFor={id("birth_date")} className="form-label">
                         {label("birth_date", "Birth date")}
                     </label>

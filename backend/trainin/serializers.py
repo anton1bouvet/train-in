@@ -1,5 +1,5 @@
 """
-serializers.py: traductor between our db and React(our front)
+serializers.py: translator between our db and React(our front)
 
 2 actions:
     Input: JSON from React => validation => python object
@@ -30,7 +30,6 @@ from rest_framework import serializers
 
 from .models import Activity, ActivityComment, ActivityStatus, CommentKind, Meal, Note, Profile
 
-#personalized field => translating timedelta to minutes
 class DurationMinutesField(serializers.Field):
 
     def to_representation(self, value):
@@ -63,12 +62,11 @@ class ActivitySerializer(serializers.ModelSerializer):
         allow_null=True, required=False, min_value=0,
     )
     planned_activity = UserPlannedActivityField(allow_null=True, required=False)
-    owner = serializers.CharField(source="user.username", read_only=True)  # propriétaire de la séance
+    owner = serializers.CharField(source="user.username", read_only=True)
     proposed_by = serializers.CharField(source="proposed_by.username", read_only=True, allow_null=True)
     shared_by = serializers.CharField(source="shared_by.username", read_only=True, allow_null=True)
     completed_by = serializers.SerializerMethodField()
 
-    #indicates to Django which model we are working from and which fields do we want to expose in our API
     class Meta:
         model = Activity
         fields = [
@@ -96,14 +94,13 @@ class ActivitySerializer(serializers.ModelSerializer):
             "perceived_effort": {"min_value": 1, "max_value": 10},
         }
 
-#==============validation and regle "metier" ===========================
-    #returns id of the completed seance linked to the planned activity
+#============== validation and business rules ===========================
     def get_completed_by(self, activity):
         try:
             return activity.completed_by.id
         except ObjectDoesNotExist:
-            return None #if not completed
-    #check coherence
+            return None
+
     def validate(self, attrs):
         status = attrs.get("status", getattr(self.instance, "status", ActivityStatus.DONE))
         planned = attrs.get("planned_activity", getattr(self.instance, "planned_activity", None))
@@ -113,7 +110,6 @@ class ActivitySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"planned_activity": "Only a completed activity can be linked to a planned one."}
                 )
-            #an activity can only be completed once
             already = Activity.objects.filter(planned_activity=planned)
             if self.instance is not None:
                 already = already.exclude(pk=self.instance.pk)
@@ -163,7 +159,7 @@ class ActivityCommentSerializer(serializers.ModelSerializer):
         extra_kwargs = {"rating": {"min_value": 1, "max_value": 5}}
 
     def get_author_is_coach(self, comment):
-        #Can only be commented by the coach
+        # an author who is not the activity owner is assumed to be the coach
         return comment.author_id != comment.activity.user_id
 
     def validate(self, attrs):
@@ -182,15 +178,15 @@ User = get_user_model()
 
 #===============================PROFILE SERIALIZER===============================
 class ProfileSerializer(serializers.ModelSerializer):
-    """Profil utilisateur : validations partagées entre l'inscription et la page profil."""
+    """User profile: validations shared between registration and the profile page."""
 
     class Meta:
         model = Profile
         fields = ["birth_date", "height_cm", "weight_kg", "main_sport"]
         extra_kwargs = {
-            # birth_date obligatoire : la règle des 16 ans minimum s'applique à tout le monde.
-            # (partial=True sur le PATCH de /api/profile/ reste possible ; allow_null=False
-            # interdit juste de remettre la date à vide une fois renseignée)
+            # birth_date is mandatory: the 16-year minimum rule applies to everyone.
+            # (partial=True on the /api/profile/ PATCH stays possible; allow_null=False
+            # only forbids clearing the date once it has been set)
             "birth_date": {
                 "required": True,
                 "allow_null": False,
@@ -202,7 +198,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         }
 
     def validate_birth_date(self, value):
-        # None est déjà rejeté par allow_null=False ; ici value est toujours une date
+        # None is already rejected by allow_null=False; here value is always a date
         if value > timezone.localdate():
             raise serializers.ValidationError("Birth date cannot be in the future.")
         age = timezone.localdate().year - value.year - (
@@ -214,14 +210,14 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     def validate_height_cm(self, value):
         if value is None:
-            return value  # champ optionnel : None est valide, pas de comparaison
+            return value  # optional field: None is valid, nothing to compare
         if not (50 <= value <= 260):
             raise serializers.ValidationError("Height must be between 50 and 260 cm.")
         return value
 
     def validate_weight_kg(self, value):
         if value is None:
-            return value  # champ optionnel : None est valide, pas de comparaison
+            return value  # optional field: None is valid, nothing to compare
         if not (20 <= value <= 500):
             raise serializers.ValidationError("Weight must be between 20 and 500 kg.")
         return value
@@ -243,9 +239,9 @@ class UserSerializer(serializers.ModelSerializer):
         }
 
     def validate_password(self, value):
-        # Le validateur UserAttributeSimilarityValidator compare le mot de passe au
-        # username/email : on lui passe un utilisateur "candidat" construit depuis les
-        # données du formulaire, sinon il n'a rien à comparer (l'utilisateur n'existe pas encore).
+        # UserAttributeSimilarityValidator compares the password against the
+        # username/email: pass it a "candidate" user built from the form data,
+        # otherwise it has nothing to compare against (the user does not exist yet).
         candidate = User(
             username=self.initial_data.get("username", ""),
             email=self.initial_data.get("email", ""),
@@ -253,7 +249,6 @@ class UserSerializer(serializers.ModelSerializer):
         try:
             validate_password(value, user=candidate)
         except DjangoValidationError as e:
-            # Transforme les erreurs Django en erreurs DRF
             raise serializers.ValidationError(list(e.messages))
         return value
 
@@ -265,8 +260,8 @@ class UserSerializer(serializers.ModelSerializer):
         return value
 
     def validate_email(self, value):
-        # Le modèle User de Django n'impose pas l'unicité de l'email : on la vérifie ici,
-        # sinon deux comptes peuvent partager la même adresse.
+        # Django's User model does not enforce email uniqueness: check it here,
+        # otherwise two accounts could share the same address.
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("This email is already in use.")
         return value.lower()
@@ -275,6 +270,6 @@ class UserSerializer(serializers.ModelSerializer):
         user = User.objects.create_user(
             username=validated_data["username"],
             email=validated_data["email"],
-            password=validated_data["password"],  # Django hash automatiquement
+            password=validated_data["password"],
         )
         return user

@@ -64,8 +64,8 @@ export default function Events({ onSessionExpired, onOpenReview, initialEventId 
     const going = e.participants.filter((p) => p.status === "accepted").length;
     return (
       <div key={e.id} className="list-group-item list-group-item-action d-flex justify-content-between align-items-start">
-        {/* Vrai bouton (accessibilité) ; les actions Accept/Decline restent des
-            boutons frères pour ne pas imbriquer des <button> */}
+        {/* Real button (accessibility); the Accept/Decline actions stay
+            sibling buttons to avoid nesting <button> elements */}
         <button
           type="button"
           className="btn p-0 border-0 text-start flex-grow-1"

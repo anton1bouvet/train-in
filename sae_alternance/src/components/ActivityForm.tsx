@@ -13,7 +13,7 @@ interface ActivityFormProps {
   onSessionExpired: () => void;
 }
 
-// "" -> null, sinon le nombre
+// "" -> null, otherwise the number
 const numberOrNull = (value: string): number | null => (value.trim() === "" ? null : Number(value));
 const asText = (value: number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
 

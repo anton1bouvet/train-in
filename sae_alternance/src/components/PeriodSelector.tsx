@@ -15,8 +15,8 @@ export default function PeriodSelector({ value, onChange }: Readonly<PeriodSelec
           key={p}
           type="button"
           className={`btn btn-outline-primary ${value === p ? "active" : ""}`}
-          // stopPropagation : utilisé dans une Card cliquable, la sélection
-          // d'une période ne doit pas déclencher la navigation de la Card
+          // stopPropagation: used inside a clickable Card, selecting a
+          // period must not trigger the Card's navigation
           onClick={(e) => { e.stopPropagation(); onChange(p); }}
           onKeyDown={(e) => e.stopPropagation()}
         >

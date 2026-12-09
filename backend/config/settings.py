@@ -24,12 +24,9 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
@@ -37,7 +34,7 @@ if not SECRET_KEY:
     raise ValueError("La variable DJANGO_SECRET_KEY est manquante.")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# Activé en dev via DJANGO_DEBUG=true dans le .env ; désactivé par défaut.
+# Enabled in dev via DJANGO_DEBUG=true in the .env; off by default.
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 
 ALLOWED_HOSTS = [
@@ -46,7 +43,6 @@ ALLOWED_HOSTS = [
 ]
 
 
-# Application definition
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -91,8 +87,6 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
     'default': {
@@ -102,8 +96,6 @@ DATABASES = {
 }
 
 
-# Password validation
-# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -124,8 +116,6 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/6.1/topics/i18n/
 
 LANGUAGE_CODE = 'en-us'
 
@@ -136,14 +126,10 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
     'default': {
@@ -164,10 +150,10 @@ REST_FRAMEWORK = {
         
         "rest_framework.authentication.SessionAuthentication",
     ],
-    # Débits des throttles anonymes (trainin/throttles.py) sur les endpoints publics :
-    # inscription + vérification d'inscription (anti-énumération de comptes) et
-    # connexion (anti brute-force). Choix volontairement souple pour ne pas
-    # pénaliser un usage légitime ni une démo où plusieurs machines partagent la même IP.
+    # Rates of the anonymous throttles (trainin/throttles.py) on public endpoints:
+    # registration + registration check (anti account enumeration) and
+    # login (anti brute-force). Deliberately lenient so as not to penalize
+    # legitimate usage or a demo where several machines share the same IP.
     "DEFAULT_THROTTLE_RATES": {
         "register": "20/hour",
         "token": "60/hour",

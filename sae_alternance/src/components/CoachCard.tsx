@@ -15,7 +15,7 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: Readonly<C
   const [feedback, setFeedback] = useState<CoachFeedback[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState("");
 

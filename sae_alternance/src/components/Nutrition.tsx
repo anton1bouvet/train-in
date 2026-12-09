@@ -10,14 +10,14 @@ interface NutritionProps {
   onSessionExpired: () => void;
 }
 
-// From to create or edit a meal
+// Form target to create or edit a meal
 type FormTarget = { meal?: Meal; date: string };
 
 export default function Nutrition({ onSessionExpired }: Readonly<NutritionProps>) {
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [meals, setMeals] = useState<Meal[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
 
   const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));

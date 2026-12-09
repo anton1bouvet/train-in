@@ -15,7 +15,7 @@ interface ProfileProps {
 }
 
 export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
-    // Infos en lecture seule (username via /me/), le reste est éditable
+    // Read-only info (username via /me/), everything else is editable
     const [username, setUsername] = useState("");
     const [sportProfile, setSportProfile] = useState<SportProfileValues>(emptySportProfile);
     // Snapshot of the values as last loaded/saved: Save stays disabled until the
@@ -26,14 +26,14 @@ export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
     const [serverError, setServerError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-    // Séances terminées : leurs FC enregistrées alimentent les stats cardio de la carte.
-    // statsNow fige l'heure de référence des fenêtres 7/30 jours au chargement.
+    // Completed sessions: their recorded heart rates feed the card's cardio stats.
+    // statsNow freezes the reference time of the 7/30-day windows at load.
     const [activities, setActivities] = useState<Activity[]>([]);
     const [statsNow, setStatsNow] = useState<number | null>(null);
 
     const isDirty = JSON.stringify(sportProfile) !== JSON.stringify(savedProfile);
 
-    // Chargement du profil (et du pseudo) à l'affichage de la page
+    // Load the profile (and username) when the page shows
     useEffect(() => {
         getMe()
             .then((me) => setUsername(me.username))
@@ -55,8 +55,8 @@ export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
                 else setServerError("Could not load your profile.");
             });
 
-        // Les séances ne bloquent pas l'affichage du profil : en cas d'échec,
-        // les stats cardio restent simplement en "—"
+        // Sessions must not block the profile display: on failure the cardio
+        // stats simply stay at "—"
         const referenceNow = Date.now();
         getActivities()
             .then((list) => {
@@ -72,7 +72,7 @@ export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
         setSportProfile((prev) => ({ ...prev, [field]: value }));
     };
 
-    // Mêmes règles que le backend, pour éviter d'envoyer des données déjà invalides
+    // Same rules as the backend, to avoid sending already-invalid data
     const validate = (): boolean => {
         const newErrors = validateSportProfile(sportProfile);
         setErrors(newErrors);
@@ -101,8 +101,8 @@ export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
 
     return (
         <div className="row justify-content-center g-3">
-            {/* Desktop (lg+) : les deux cartes côte à côte pour tenir sans scroll ;
-                mobile : col-12, elles s'empilent verticalement. */}
+            {/* Desktop (lg+): both cards side by side to fit without scrolling;
+                mobile: col-12, they stack vertically. */}
             <div className="col-12 col-lg-6">
                 <div className="card shadow-sm h-100">
                     <div className="card-body p-4">
@@ -117,7 +117,6 @@ export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
                             <div className="alert alert-success py-2">{success}</div>
                         )}
 
-                        {/* Lecture seule : identifiant du compte */}
                         <div className="mb-3">
                             <label htmlFor="profile_username" className="form-label">
                                 Username
@@ -148,8 +147,8 @@ export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
                 </div>
             </div>
 
-            {/* Statistiques santé : champs du formulaire (IMC, âge, FC max) +
-                FC des séances enregistrées (âge cardio, FC repos, VO2max) */}
+            {/* Health stats: form fields (BMI, age, max HR) + recorded
+                session heart rates (cardio age, resting HR, VO2max) */}
             <div className="col-12 col-lg-6">
                 <HealthStats values={sportProfile} activities={activities} now={statsNow} />
             </div>

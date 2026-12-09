@@ -21,7 +21,7 @@ export default function Calendar({ onSessionExpired, onOpenReview }: Readonly<Ca
   const [done, setDone] = useState<Activity[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [selected, setSelected] = useState<string | null>(null);
 
 

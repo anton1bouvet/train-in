@@ -29,7 +29,7 @@ function Stat({ label, value }: Readonly<{ label: string; value: string | number
   );
 }
 
-// Lignes comparables entre séance prévue et réalisée (unités identiques)
+// Comparable rows between planned and completed sessions (same units)
 function buildRows(planned: Activity | null, done: Activity | null): Row[] {
   const rows: Row[] = [];
   if (planned !== null && done !== null) {
@@ -41,7 +41,7 @@ function buildRows(planned: Activity | null, done: Activity | null): Row[] {
   return rows;
 }
 
-// Titre affiché : celui de la séance réalisée, sinon de la prévue
+// Displayed title: the completed session's, else the planned one
 function sessionTitle(planned: Activity | null, done: Activity | null): string | undefined {
   return done?.title || planned?.title || done?.sport_label || planned?.sport_label;
 }
@@ -49,7 +49,7 @@ function sessionTitle(planned: Activity | null, done: Activity | null): string |
 const numStat = (value: number | null, format: (n: number) => string): string | null =>
   value !== null ? format(value) : null;
 
-// Carte séance "Planned" ou "Done" : même structure, bordure et stats selon le type
+// Session card "Planned" or "Done": same structure, border and stats depending on type
 function SessionCard({ kind, activity, isOwner, onShare, onEdit }: Readonly<{
   kind: "planned" | "done";
   activity: Activity;
@@ -122,7 +122,7 @@ function EmptyDoneCard() {
   );
 }
 
-// Badges d'état au-dessus de la fiche (terminée, prévue, partagée, proposée…)
+// Status badges above the card (done, planned, shared, proposed...)
 function ReviewHeader({ planned, done }: Readonly<{ planned: Activity | null; done: Activity | null }>) {
   return (
     <div className="d-flex align-items-center mb-3">
@@ -146,7 +146,7 @@ function ReviewHeader({ planned, done }: Readonly<{ planned: Activity | null; do
   );
 }
 
-// Comparaison prévu / réalisé : verdict global + barre par unité comparable
+// Planned / completed comparison: overall verdict + bar per comparable unit
 function VerdictCard({ rows }: Readonly<{ rows: Row[] }>) {
   if (rows.length === 0) return null;
 
@@ -191,7 +191,7 @@ export default function ActivityReview({ id, onBack, onSessionExpired }: Readonl
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [editing, setEditing] = useState<Activity | null>(null);
   const [sharing, setSharing] = useState<Activity | null>(null);
 

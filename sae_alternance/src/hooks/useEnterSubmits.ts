@@ -5,9 +5,9 @@ import { useEffect, type DependencyList, type RefObject } from "react";
 // Attached imperatively (not as a JSX prop) so the listener does not sit
 // on a non-interactive element.
 //
-// deps : liste de dépendances du useEffect. À préciser quand le <form> référencé
-// est recréé (ex. changement d'étape dans Register) pour ré-accrocher l'écouteur
-// au nouveau nœud ; défaut [] pour un formulaire stable comme Login.
+// deps: the useEffect dependency list. Provide it when the referenced <form>
+// is recreated (e.g. a step change in Register) so the listener re-attaches to
+// the new node; defaults to [] for a stable form like Login.
 export function useEnterSubmits(
     formRef: RefObject<HTMLFormElement | null>,
     deps: DependencyList = [],
@@ -31,7 +31,7 @@ export function useEnterSubmits(
 
         form.addEventListener("keydown", onKeyDown);
         return () => form.removeEventListener("keydown", onKeyDown);
-        // deps vient de l'appelant : liste non littérale, non vérifiable statiquement
+        // deps comes from the caller: a non-literal list, not statically checkable
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, deps);
 }

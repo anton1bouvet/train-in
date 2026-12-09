@@ -86,7 +86,7 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Rea
       const sent = await sendMessage(selectedId, message);
       setThread((t) => [...t, sent]);
       setText("");
-      setVersion((v) => v + 1); // met à jour l'aperçu dans la liste
+      setVersion((v) => v + 1); // refresh the preview in the list
     } catch (err) {
       const errorMessage = (err as Error).message;
       if (errorMessage === "Session expired") onSessionExpired();
@@ -98,7 +98,7 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Rea
 
   return (
     <div className="row g-3" style={{ maxWidth: 1000 }}>
-      {/* Liste des conversations (cachée sur mobile quand une conversation est ouverte) */}
+      {/* Conversation list (hidden on mobile while a conversation is open) */}
       <div className={`col-12 col-md-4 ${selectedId !== null ? "d-none d-md-block" : ""}`}>
         {isLoading && <p>Loading...</p>}
         {!isLoading && conversations.length === 0 && (
@@ -169,7 +169,7 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Rea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
-                  // Entrée envoie, Maj+Entrée fait un retour à la ligne
+                  // Enter sends, Shift+Enter inserts a newline
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     void handleSend();

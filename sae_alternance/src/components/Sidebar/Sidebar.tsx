@@ -3,21 +3,17 @@ import NavItem from "./NavItem.tsx";
 import { mainMenu, activityMenu, socialMenu } from "../../data/menuData.ts";
 import type { MenuItem } from "../../data/menuData.ts";
 
-//Props from App.tsx
 interface SidebarProps {
     active: string;
     onSelect: (label: string) => void;
     isCoach: boolean;
 }
 
-//sidebar dimensions
-const WIDTH_OPEN = 230;
-const WIDTH_CLOSED = 70;
-//main functions=> defines sidebar component
+const WIDTH_OPEN = 230; // sidebar width, expanded
+const WIDTH_CLOSED = 70; // sidebar width, collapsed
 export default function Sidebar({ active, onSelect, isCoach }: Readonly<SidebarProps>) {
 
     const [isCollapsed, setIsCollapsed] = useState(false);
-    //charging sidebar items ref:menuData.ts
     const renderMenu = (items: MenuItem[], collapsed: boolean) => (
         <ul className="nav nav-pills flex-column mb-3">
             {items.filter((item) => !item.coachOnly || isCoach).map((item) => (
@@ -94,7 +90,7 @@ export default function Sidebar({ active, onSelect, isCoach }: Readonly<SidebarP
                     ></button>
                 </div>
 
-                {/* mobile  (collapsed = false) */}
+                {/* mobile (collapsed = false) */}
                 <div className="offcanvas-body p-3">{renderAllMenus(false)}</div>
             </div>
         </>

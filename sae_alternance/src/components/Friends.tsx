@@ -33,7 +33,7 @@ export default function Friends({ onSessionExpired, onMessage }: Readonly<Friend
     } catch (err) {
       const message = (err as Error).message;
       if (message === "Session expired") onSessionExpired();
-      else setError(message.replace(/^username: /, "")); // enlève le préfixe technique du champ
+      else setError(message.replace(/^username: /, "")); // strip the technical field prefix
       return null;
     }
   };
@@ -44,7 +44,7 @@ export default function Friends({ onSessionExpired, onMessage }: Readonly<Friend
     const fresh = await run(() => sendFriendRequest(name));
     if (!fresh) return;
     setUsername("");
-    // Si l'autre personne avait déjà envoyé une demande, on est directement amis
+    // If the other person had already sent a request, we become friends instantly
     const nowFriends = fresh.friends.some((f) => f.user.username.toLowerCase() === name.toLowerCase());
     setNotice(nowFriends ? `You are now friends with ${name}.` : `Request sent to ${name}.`);
   };

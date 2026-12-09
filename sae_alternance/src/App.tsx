@@ -1,9 +1,6 @@
-//Main front thread => defines the routes of the app; navigation now goes through URLs.
+//Main front thread => defines the routes of the app; navigation goes through URLs.
 //Pages are lazy-loaded: each route's code is only fetched when the user navigates to it
 //(React Router + React.lazy + Suspense), so the initial bundle stays small.
-//Links app pages
-
-//Hooks: so the component can memorize some information and execute various actions.
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   Navigate,
@@ -20,7 +17,6 @@ import {
 import Sidebar from "./components/Sidebar/Sidebar.tsx";
 import TopBar from "./components/TopBar.tsx";
 
-//Api service=> so App can communicate with our backend
 import { getMe, isLoggedIn, logout } from "./services/Api";
 import type { NotificationItem } from "./services/Api";
 
@@ -272,14 +268,12 @@ function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  //deals with log-out
-  const handleLogout = useCallback(() => {
+    const handleLogout = useCallback(() => {
     logout();
     void navigate("/login", { replace: true });
   }, [navigate]);
 
-  //React Hook => verifies if the logged-in user is a coach
-  useEffect(() => {
+    useEffect(() => {
     getMe()
       .then((me) => setIsCoach(me.is_coach))
       .catch((err: Error) => {

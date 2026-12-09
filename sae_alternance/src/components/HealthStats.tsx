@@ -17,16 +17,16 @@ import {
 
 interface HealthStatsProps {
     values: SportProfileValues;
-    // Séances terminées : FC, durées et courses enregistrées alimentent les stats cardio
+    // Completed sessions: recorded heart rates, durations and runs feed the cardio stats
     activities: Activity[];
-    // Heure de référence des fenêtres glissantes, figée au chargement des séances
-    // (Date.now() est impur : il ne peut pas être appelé pendant le render) ; null
-    // tant que les séances ne sont pas chargées
+    // Reference time of the rolling windows, frozen when sessions load
+    // (Date.now() is impure: it cannot be called during render); null until
+    // the sessions are loaded
     now: number | null;
 }
 
-// Distance minimale pour estimer un VO2max sur une course (en-dessous, la vitesse
-// ne reflète pas la capacité aérobie)
+// Minimum distance to estimate VO2max from a run (below it, the pace does not
+// reflect aerobic capacity)
 const VO2MIN_RUN_MIN_KM = 3;
 
 interface ProfileStats {
@@ -37,7 +37,7 @@ interface ProfileStats {
     zones: TrainingZone[] | null;
 }
 
-// Stats dérivées des champs du profil (âge, IMC, FC max théorique, zones)
+// Stats derived from the profile fields (age, BMI, theoretical max HR, zones)
 function profileStats(values: SportProfileValues): ProfileStats {
     const age = calcAge(values.birth_date);
     const maxHeartRate = age !== null ? calcMaxHeartRate(age) : null;
@@ -58,10 +58,10 @@ interface CardioStats {
     band: LoadBand | null;
 }
 
-// Stats cardio issues des séances : meilleure FC max observée (âge cardio) et
-// charge cardiaque (FC moy. des 30 derniers jours — sinon tout l'historique —
-// en % de la FC max de référence : la théorique pour rester cohérent avec les
-// zones, à défaut la meilleure observée).
+// Cardio stats from sessions: best observed max HR (cardio age) and cardiac
+// load (avg HR of the last 30 days — else the whole history — as % of the
+// reference max HR: the theoretical one to stay consistent with the zones,
+// falling back to the best observed).
 function cardioStats(activities: Activity[], now: number | null, maxHeartRate: number | null): CardioStats {
     const observedMaxHrs = activities
         .map((a) => a.max_heart_rate)
@@ -86,7 +86,7 @@ function cardioStats(activities: Activity[], now: number | null, maxHeartRate: n
     return { bestMaxHr, cardioAgeValue, referenceMaxHr, charge, band };
 }
 
-// VO2max : meilleure estimation VDOT parmi les courses assez longues enregistrées
+// VO2max: best VDOT estimate among the recorded runs long enough
 function bestRunVo2max(activities: Activity[]): number | null {
     const runVo2maxes = activities
         .filter(
@@ -100,16 +100,16 @@ function bestRunVo2max(activities: Activity[]): number | null {
     return runVo2maxes.length > 0 ? Math.max(...runVo2maxes) : null;
 }
 
-// FC max de référence utilisée pour la charge : théorique ou meilleure observée
+// Reference max HR used for the load: theoretical or best observed
 function hrSourceKind(maxHeartRate: number | null): string {
     return maxHeartRate !== null ? "theoretical" : "recorded";
 }
 
-// Carte "Health stats" de la page profil. Profil (IMC, âge, zones) recalculé en
-// direct à chaque frappe dans le formulaire ; stats cardio (âge cardio, VO2max
-// VDOT, charge cardiaque) issues des séances enregistrées. Aucun calcul backend.
-// Chaque tuile porte une infobulle CSS (.tip) : mode de calcul quand la valeur
-// existe, comment la débloquer sinon — les notes ne polluent pas la carte.
+// "Health stats" card of the profile page. Profile (BMI, age, zones) recomputed
+// live on every keystroke; cardio stats (cardio age, VDOT VO2max, cardiac load)
+// derived from recorded sessions. No backend computation. Each tile carries a
+// CSS tooltip (.tip): how the value is computed when it exists, how to unlock
+// it otherwise — the notes do not clutter the card.
 export default function HealthStats({ values, activities, now }: Readonly<HealthStatsProps>) {
     const { age, maxHeartRate, bmi, bmiInfo, zones } = profileStats(values);
     const { bestMaxHr, cardioAgeValue, referenceMaxHr, charge, band } = cardioStats(activities, now, maxHeartRate);
@@ -118,7 +118,7 @@ export default function HealthStats({ values, activities, now }: Readonly<Health
     const hasProfileData = age !== null || bmi !== null;
     const hasHrData = charge !== null || cardioAgeValue !== null;
 
-    //===Infobulles (survol) : mode de calcul, ou comment débloquer la stat===
+    //===Tooltips (hover): how the stat is computed, or how to unlock it===
 
     const ageTip = age !== null ? "From your birth date." : "Fill in your birth date above.";
     const bmiTip =
@@ -153,7 +153,7 @@ export default function HealthStats({ values, activities, now }: Readonly<Health
                     </p>
                 ) : (
                     <>
-                        {/* Rangée 1 : âge, IMC, âge cardio */}
+                        {/* Row 1: age, BMI, cardio age */}
                         <div className="row g-3 text-center">
                             <div className="col-4">
                                 <div className="border rounded p-3 h-100 tip" data-tip={ageTip}>
@@ -162,7 +162,7 @@ export default function HealthStats({ values, activities, now }: Readonly<Health
                                 </div>
                             </div>
 
-                            {/* IMC + catégorie OMS */}
+                            {/* BMI + WHO category */}
                             <div className="col-4">
                                 <div className="border rounded p-3 h-100 tip" data-tip={bmiTip}>
                                     <div className="small text-muted">BMI</div>
@@ -175,7 +175,7 @@ export default function HealthStats({ values, activities, now }: Readonly<Health
                                 </div>
                             </div>
 
-                            {/* Âge cardio (Tanaka inversé sur la meilleure FC max observée) */}
+                            {/* Cardio age (inverted Tanaka on the best observed max HR) */}
                             <div className="col-4">
                                 <div className="border rounded p-3 h-100 tip" data-tip={cardioAgeTip}>
                                     <div className="small text-muted">Cardio age</div>
@@ -207,9 +207,9 @@ export default function HealthStats({ values, activities, now }: Readonly<Health
                             </>
                         )}
 
-                        {/* Rangée 2 : VO2max + charge cardiaque (large) */}
+                        {/* Row 2: VO2max + cardiac load (wide) */}
                         <div className="row g-3 mt-3">
-                            {/* VO2max estimé (VDOT, meilleure course enregistrée) */}
+                            {/* Estimated VO2max (VDOT, best recorded run) */}
                             <div className="col-4">
                                 <div className="border rounded p-3 h-100 text-center tip" data-tip={vo2maxTip}>
                                     <div className="small text-muted">VO2max</div>

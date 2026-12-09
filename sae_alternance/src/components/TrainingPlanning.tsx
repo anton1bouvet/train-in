@@ -61,8 +61,8 @@ export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Rea
         key={a.id}
         className={`list-group-item list-group-item-action d-flex align-items-center ${state === "completed" ? "bg-success-subtle" : ""}`}
       >
-        {/* Vrai bouton (accessibilité) : la ligne elle-même embarque les actions
-            Share/Edit/Delete, qui restent des boutons frères et non imbriqués */}
+        {/* Real button (accessibility): the row itself carries the
+            Share/Edit/Delete actions, which stay sibling buttons, not nested */}
         <button
           type="button"
           className="btn p-0 border-0 d-flex align-items-center flex-grow-1 text-start"

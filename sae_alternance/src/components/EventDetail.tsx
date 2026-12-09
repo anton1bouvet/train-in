@@ -22,7 +22,7 @@ interface SharedReviewCardProps {
   onSave: () => void;
 }
 
-// Bloc « avis partagé » : l'organisateur le rédige, les participants le lisent
+// Shared review block: written by the organizer, read by participants
 function SharedReviewCard({ event, reviewDraft, onDraftChange, onSave }: Readonly<SharedReviewCardProps>) {
   const reviewValue = reviewDraft ?? event.review;
 
@@ -68,7 +68,7 @@ interface AnswerCardProps {
   onOpenReview: (activityId: number) => void;
 }
 
-// Carte « votre réponse » du participant (accepter / refuser l'invitation)
+// Participant's "your answer" card (accept / decline the invitation)
 function AnswerCard({ event, onRespond, onOpenReview }: Readonly<AnswerCardProps>) {
   return (
     <div className="card shadow-sm mb-4 border-primary">
@@ -107,7 +107,7 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
   const [event, setEvent] = useState<EventData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [editing, setEditing] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [invites, setInvites] = useState<InviteSelection>({ teamIds: [], friendIds: [] });

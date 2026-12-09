@@ -15,7 +15,7 @@ interface InvitePickerProps {
 
 const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-// Choix des invités : des teams entières et/ou des amis un par un (charge ses propres listes)
+// Invitee picking: whole teams and/or friends one by one (loads its own lists)
 export default function InvitePicker({ value, onChange, lockedFriendIds = [] }: Readonly<InvitePickerProps>) {
   const [friends, setFriends] = useState<FriendUser[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);

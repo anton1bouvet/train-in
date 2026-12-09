@@ -9,11 +9,10 @@ from rest_framework.permissions import BasePermission
 #a user can be in more than one group, it allows us to manage grouped permissions shared between various users
 COACH_GROUP = "Coach"
 
-#checks if user is authenticated and weather or not he is in the coach group
+#checks if user is authenticated and whether or not they are in the coach group
 def is_coach(user):
     return user.is_authenticated and user.groups.filter(name=COACH_GROUP).exists()
 
-#Django rest framework permission system
 class IsCoach(BasePermission):
     message = "Only coaches can do this."
 

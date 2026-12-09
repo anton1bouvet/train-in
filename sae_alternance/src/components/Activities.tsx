@@ -14,7 +14,7 @@ export default function Activities({ onSessionExpired, onOpenReview }: Readonly<
   const [activities, setActivities] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [formTarget, setFormTarget] = useState<Activity | "new" | null>(null);
   const [sharing, setSharing] = useState<Activity | null>(null);
 

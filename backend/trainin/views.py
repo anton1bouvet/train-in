@@ -1,6 +1,6 @@
 """Links HTTP requests and your db dataset"""
-"""VIEWS FOR INDIVIDUAL FONCTIONALITIES CHECK VIEWS_SOCIAL FOR COLLECTIVE FEATURES"""
-"""REACTS sends a request => views decides what to do with it"""
+"""VIEWS FOR INDIVIDUAL FUNCTIONALITIES CHECK VIEWS_SOCIAL FOR COLLECTIVE FEATURES"""
+"""React sends a request => views decides what to do with it"""
 from collections import defaultdict
 
 from django.db import IntegrityError, transaction
@@ -219,7 +219,6 @@ class MealDetailView(RetrieveUpdateDestroyAPIView):
 
 User = get_user_model()
 
-#student's coach
 def coach_payload(user):
     link = CoachLink.objects.filter(student=user).select_related("coach").first()
     if link is None or not is_coach(link.coach):
@@ -228,7 +227,7 @@ def coach_payload(user):
 
 
 class MeView(APIView):
-    """GET /api/me/ : => name of connected user and weather he is a coach or not"""
+    """GET /api/me/ : => name of connected user and whether they are a coach or not"""
 
     permission_classes = [IsAuthenticated]
 
@@ -322,7 +321,7 @@ class StudentActivitiesView(ListCreateAPIView):
     serializer_class = ActivitySerializer
 
     def get_student(self):
-        # 404 si ce n'est pas un de MES élèves : un coach ne voit que ses élèves
+        # 404 if not one of MY students: a coach only sees their own students
         return get_object_or_404(User, pk=self.kwargs["student_id"], coach_link__coach=self.request.user)
 
     def get_queryset(self):
@@ -487,13 +486,11 @@ class FriendDetailView(APIView):
 MAX_MESSAGE_LENGTH = 1000
 THREAD_LIMIT = 200
 
-#verifies relation
 def are_friends(a, b):
     return Friendship.objects.filter(status=FriendshipStatus.ACCEPTED).filter(
         Q(from_user=a, to_user=b) | Q(from_user=b, to_user=a)
     ).exists()
 
-#message to adapted API data
 def message_payload(message, user):
     return {
         "id": message.id,
@@ -575,8 +572,8 @@ class ThreadView(APIView):
 def copy_activity_for(friend, activity, sharer):
     """if shared; creation of the shared activity in our friend's activity list.
 
-    copy activity's description (sport, titre, date, durée, distance, dénivelé).
-    not personnal data.
+    copy activity's description (sport, title, date, duration, distance, elevation).
+    not personal data.
 
     We keep a reference to the original owner
     """
@@ -683,16 +680,16 @@ class NotificationReadView(APIView):
 #========== Register View ==========
 
 class ThrottledTokenObtainPairView(TokenObtainPairView):
-    """POST /api/token/ : connexion JWT, throttlée pour borner le brute-force
-    de mots de passe (voir trainin/throttles.py)."""
+    """POST /api/token/ : JWT login, throttled to bound password brute-force
+    (see trainin/throttles.py)."""
 
     throttle_classes = [TokenThrottle]
 
 
 def validated_registration_serializers(data):
-    """Construit et valide les deux serializers de l'inscription (compte + profil).
-    Utilisé par RegisterValidateView (vérification seule) et RegisterView (création),
-    qui doivent appliquer EXACTEMENT les mêmes règles."""
+    """Builds and validates both registration serializers (account + profile).
+    Used by RegisterValidateView (check only) and RegisterView (creation),
+    which must apply EXACTLY the same rules."""
     user_serializer = UserSerializer(data=data)
     user_serializer.is_valid(raise_exception=True)
     profile_serializer = ProfileSerializer(data=data)
@@ -701,13 +698,14 @@ def validated_registration_serializers(data):
 
 
 class RegisterValidateView(APIView):
-    """POST /api/register/validate/ : vérifie les infos de l'étape 1 (username, email,
-    password, date de naissance) SANS rien créer, pour que le frontend puisse
-    signaler « username déjà pris » dès la fin de l'étape 1 plutôt qu'à la soumission finale.
-    Renvoie 200 si tout est bon, 400 avec les erreurs champ par champ sinon.
-    NB : le register final revalide tout (l'endpoint ne remplace pas la validation)."""
-    # Endpoint public qui répond « username/email déjà pris » : throttlé pour
-    # rendre l'énumération de comptes coûteuse (voir trainin/throttles.py).
+    """POST /api/register/validate/ : checks step 1 info (username, email,
+    password, birth date) WITHOUT creating anything, so the frontend can flag
+    "username already taken" at the end of step 1 rather than at final submission.
+    Returns 200 if everything is fine, 400 with per-field errors otherwise.
+    NB: the final register revalidates everything (this endpoint does not
+    replace validation)."""
+    # Public endpoint answering "username/email already taken": throttled to
+    # make account enumeration costly (see trainin/throttles.py).
     throttle_classes = [RegisterThrottle]
 
     def post(self, request):
@@ -715,26 +713,24 @@ class RegisterValidateView(APIView):
         return Response({"valid": True})
 
 class RegisterView(APIView):
-    # Endpoint public de création de compte : même budget que la validation
-    # ci-dessus (anti création en masse, voir trainin/throttles.py).
+    # Public account creation endpoint: same budget as the validation above
+    # (anti bulk creation, see trainin/throttles.py).
     throttle_classes = [RegisterThrottle]
 
     def post(self, request):
-        # 1. Valider TOUTES les données avant d'écrire quoi que ce soit en base :
-        #    sinon un profil invalide laisserait un utilisateur orphelin sans profil,
-        #    et une nouvelle tentative échouerait sur "nom d'utilisateur déjà pris".
+        # Validate ALL data before writing anything to the database: otherwise an
+        # invalid profile would leave an orphan user without profile, and a retry
+        # would fail on "username already taken".
         user_serializer, profile_serializer = validated_registration_serializers(request.data)
 
-        # 2. Création utilisateur + profil dans une seule transaction (atomicité garantie
-        #    même si un signal ou une contrainte base de données échoue entre les deux)
+        # Create user + profile in a single transaction: atomicity holds even if
+        # a signal or a database constraint fails in between.
         with transaction.atomic():
             user = user_serializer.save()
             profile = profile_serializer.save(user=user)
 
-        # 3. Génération du token JWT
         refresh = RefreshToken.for_user(user)
 
-        # 4. Retour de la réponse
         return Response({
             "message": "Account created successfully!",
             "user": user_serializer.data,
@@ -745,7 +741,7 @@ class RegisterView(APIView):
 
 #========== Profile View ==========
 class ProfileView(APIView):
-    """GET /api/profile/ : voir son profil — PATCH /api/profile/ : le modifier"""
+    """GET /api/profile/ : view own profile — PATCH /api/profile/ : edit it"""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):

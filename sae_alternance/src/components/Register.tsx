@@ -36,7 +36,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
     const updateProfile = (field: keyof SportProfileValues, value: string | number) =>
         setSportProfile((prev) => ({ ...prev, [field]: value }));
 
-    // [step] : le <form> est recréé à chaque étape, il faut ré-accrocher l'écouteur.
+    // [step]: the <form> is recreated at each step, the listener must re-attach.
     useEnterSubmits(formRef, [step]);
 
     const applyApiError = (error: unknown, backToStep1 = false) => {
@@ -67,7 +67,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
 
         if (!sportProfile.birth_date) newErrors.birth_date = "Birth date is required.";
         else {
-            // Règle des 16 ans : même contrôle que le backend, mais sans attendre le serveur
+            // 16-year rule: same check as the backend, without waiting for the server
             const ageError = birthDateAgeError(sportProfile.birth_date);
             if (ageError) newErrors.birth_date = ageError;
         }
@@ -161,7 +161,6 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
 
                     {step === 1 ? (
                         <form ref={formRef} onSubmit={(e) => { e.preventDefault(); void handleNext(); }}>
-                            {/* Nom d'utilisateur */}
                             <div className="mb-3">
                                 <label htmlFor="username" className="form-label">
                                     Username
@@ -180,7 +179,6 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
                                 )}
                             </div>
 
-                            {/* Email */}
                             <div className="mb-3">
                                 <label htmlFor="email" className="form-label">
                                     Email
@@ -199,7 +197,6 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
                                 )}
                             </div>
 
-                            {/* Mot de passe (avec œil afficher/masquer) */}
                             <div className="mb-3">
                                 <label htmlFor="password" className="form-label">
                                     Password
@@ -214,7 +211,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
                                 />
                             </div>
 
-                            {/* Date de naissance : règle métier (16 ans min), donc à l'étape compte */}
+                            {/* Birth date: business rule (16 min), so it sits on the account step */}
                             <SportProfileFields
                                 idPrefix="register"
                                 fields={["birth_date"]}
@@ -223,7 +220,6 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
                                 onChange={updateProfile}
                             />
 
-                            {/* Boutons */}
                             <div className="d-grid gap-2">
                                 <button type="submit" className="btn btn-primary" disabled={isValidating}>
                                     {isValidating ? "Checking..." : "Continue"}
@@ -239,7 +235,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
                         </form>
                     ) : (
                         <form ref={formRef} onSubmit={handleSubmit}>
-                            {/* Taille, poids, sport : tous facultatifs, gardés si renseignés */}
+                            {/* Height, weight, sport: all optional, kept when filled in */}
                             <SportProfileFields
                                 idPrefix="register"
                                 fields={["height_cm", "weight_kg", "main_sport"]}
@@ -249,7 +245,6 @@ export default function Register({ onSuccess, onSwitchToLogin }: Readonly<Regist
                                 onChange={updateProfile}
                             />
 
-                            {/* Boutons */}
                             <div className="d-grid gap-2">
                                 <button
                                     type="submit"

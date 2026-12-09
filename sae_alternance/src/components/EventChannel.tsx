@@ -103,7 +103,7 @@ export default function EventChannel({ eventId, onSessionExpired }: Readonly<Eve
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            // Entrée envoie, Maj+Entrée fait un retour à la ligne
+            // Enter sends, Shift+Enter inserts a newline
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               void handleSend();

@@ -1,5 +1,5 @@
-// Constantes, validation et conversion partagées entre le formulaire d'inscription
-// et la page profil : même bloc de champs, mêmes règles que le backend (ProfileSerializer).
+// Constants, validation and conversion shared between the registration form
+// and the profile page: same field block, same rules as the backend (ProfileSerializer).
 
 import type { ProfileInput } from "../services/Api";
 import { calcAge } from "./health";
@@ -9,13 +9,13 @@ export const PROFILE_HEIGHT_MAX = 260;
 export const PROFILE_WEIGHT_MIN = 20;
 export const PROFILE_WEIGHT_MAX = 500;
 
-// Âge minimum imposé par ProfileSerializer.validate_birth_date côté backend ;
-// revérifié ici pour afficher l'erreur sans attendre la réponse du serveur.
+// Minimum age enforced by ProfileSerializer.validate_birth_date on the backend;
+// rechecked here to show the error without waiting for the server response.
 export const PROFILE_MIN_AGE = 16;
 
-// Erreur si la date de naissance donne un âge < PROFILE_MIN_AGE, sinon undefined.
-// Champ vide ou date dans le futur : undefined — le caractère obligatoire et le
-// rejet des dates futures restent du ressort du backend (calcAge renvoie null).
+// Error when the birth date gives an age < PROFILE_MIN_AGE, else undefined.
+// Empty field or future date: undefined — requiredness and future-date rejection
+// remain the backend's job (calcAge returns null).
 export function birthDateAgeError(birthDate: string): string | undefined {
     const age = calcAge(birthDate);
     if (age !== null && age < PROFILE_MIN_AGE) {
@@ -25,7 +25,7 @@ export function birthDateAgeError(birthDate: string): string | undefined {
 }
 
 export interface SportProfileValues {
-    birth_date: string; // "" si non renseignée
+    birth_date: string; // "" when not filled in
     height_cm: number | "";
     weight_kg: number | "";
     main_sport: string;
@@ -38,7 +38,7 @@ export const emptySportProfile: SportProfileValues = {
     main_sport: "running",
 };
 
-// Valide les 4 champs profil côté client (mêmes bornes que le backend pour éviter des rejets serveur)
+// Validates the 4 profile fields client-side (same bounds as the backend to avoid server rejections)
 export function validateSportProfile(values: SportProfileValues): Record<string, string> {
     const errors: Record<string, string> = {};
 
@@ -58,7 +58,7 @@ export function validateSportProfile(values: SportProfileValues): Record<string,
     return errors;
 }
 
-// Convertit les valeurs du formulaire en payload pour PATCH /api/profile/ ou POST /api/register/
+// Converts form values into a payload for PATCH /api/profile/ or POST /api/register/
 export function toProfileInput(values: SportProfileValues): ProfileInput {
     return {
         birth_date: values.birth_date || null,

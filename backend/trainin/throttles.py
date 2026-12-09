@@ -1,23 +1,23 @@
-"""Rate limiting des endpoints publics
+"""Rate limiting of public endpoints
 
-Ces vues ne demandent aucune authentification : un attaquant peut donc les
-appeler en boucle pour énumérer des comptes (« username déjà pris ») ou tester
-des mots de passe. Un throttle anonyme, identifié par IP, borne ce coût.
+These views require no authentication: an attacker can therefore call them in a
+loop to enumerate accounts ("username already taken") or test passwords. An
+anonymous, IP-identified throttle bounds that cost.
 
-Les débits sont définis dans settings.py (DEFAULT_THROTTLE_RATES).
+Rates are defined in settings.py (DEFAULT_THROTTLE_RATES).
 """
 
 from rest_framework.throttling import AnonRateThrottle
 
 
 class RegisterThrottle(AnonRateThrottle):
-    """Budget partagé entre /register/validate/ et /register/ (même scope) :
-    la vérification d'étape 1 et l'inscription finale puisent dans le même quota."""
+    """Budget shared between /register/validate/ and /register/ (same scope):
+    step 1 checking and final registration draw from the same quota."""
 
     scope = "register"
 
 
 class TokenThrottle(AnonRateThrottle):
-    """Budget des tentatives de connexion sur /token/ (anti brute-force)."""
+    """Budget for login attempts on /token/ (anti brute-force)."""
 
     scope = "token"

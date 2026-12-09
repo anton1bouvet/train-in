@@ -219,7 +219,7 @@ class EventListView(APIView):
 
 
 class EventDetailView(APIView):
-    """GET : détail. PATCH : modify event (organized). DELETE event (organized)."""
+    """GET : detail. PATCH : modify event (organized). DELETE event (organized)."""
 
     permission_classes = [IsAuthenticated]
 
@@ -351,7 +351,7 @@ class EventReviewView(APIView):
 
 
 class EventMessagesView(APIView):
-    """GET /api/events/<id>/messages/ : see discussion canal. POST {"text"} : write in the canal. members only."""
+    """GET /api/events/<id>/messages/ : see discussion channel. POST {"text"} : write in the channel. members only."""
 
     permission_classes = [IsAuthenticated]
 

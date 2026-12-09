@@ -30,8 +30,7 @@ from django.db import models
 from django.db.models.functions import Greatest, Least
 from django.utils import timezone
 
-#===========================USER PROFILE=========================="""
-#@enum
+#===========================USER PROFILE==========================
 class SportType(models.TextChoices):
     RUNNING = "running", "Running"
     CYCLING = "cycling", "Cycling"
@@ -40,7 +39,7 @@ class SportType(models.TextChoices):
     STRENGTH = "strength", "Strength training"
     OTHER = "other", "Other"
 
-#@enum
+
 class ActivityStatus(models.TextChoices):
     PLANNED = "planned", "Planned"
     DONE = "done", "Done"
@@ -73,7 +72,7 @@ class Activity(models.Model):
     status = models.CharField(
         max_length=10, choices=ActivityStatus.choices, default=ActivityStatus.DONE
     )
-    title = models.CharField(max_length=100, blank=True)  # ex : "Morning run"
+    title = models.CharField(max_length=100, blank=True)
     started_at = models.DateTimeField()
     duration = models.DurationField()
 
@@ -85,9 +84,9 @@ class Activity(models.Model):
     perceived_effort = models.PositiveSmallIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
 
-    # For a planned completed : a planned activity can be linked (not required).
-    # OneToOne : a planned activity can only be completed by one completed activity
-    # SET_NULL : If the planned activity is deleted the linked completed activity is not
+    # A planned activity can be linked to the completed activity that fulfilled it:
+    # OneToOne so it can only be completed once; SET_NULL so deleting the planned
+    # activity does not delete the completed one.
     planned_activity = models.OneToOneField(
         "self",
         null=True,
@@ -96,7 +95,6 @@ class Activity(models.Model):
         related_name="completed_by",
     )
 
-    #Proposed by the student's coach
     proposed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -105,7 +103,6 @@ class Activity(models.Model):
         related_name="proposed_activities",
     )
 
-    #Student shared activity
     shared_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -120,11 +117,9 @@ class Activity(models.Model):
         on_delete=models.SET_NULL,
         related_name="shares",
     )
-   #configures the model
     class Meta:
         ordering = ["-started_at"]
         constraints = [
-            #an activity may only be shared once to someone
             models.UniqueConstraint(
                 fields=["user", "shared_from"],
                 condition=models.Q(shared_from__isnull=False),
@@ -137,12 +132,11 @@ class Activity(models.Model):
         ]
         verbose_name_plural = "activities"
 
-    #textual representation of the activities
     def __str__(self):
         return f"{self.sport_type} - {self.started_at:%Y-%m-%d} ({self.user.username})"
 
-#============================POST IT calandar=========================
-#@enum
+#============================POST IT calendar=========================
+
 class NoteColor(models.TextChoices):
     YELLOW = "yellow", "Yellow"
     PINK = "pink", "Pink"
@@ -168,7 +162,7 @@ class Note(models.Model):
         return f"{self.date} - {self.text[:30]} ({self.user.username})"
 
 #============================Nutrition=========================
-#@enum
+
 class MealType(models.TextChoices):
     BREAKFAST = "breakfast", "Breakfast"
     LUNCH = "lunch", "Lunch"
@@ -214,14 +208,14 @@ class CoachLink(models.Model):
     def __str__(self):
         return f"{self.student.username} -> coach {self.coach.username}"
 
-#@enum
+
 class CommentKind(models.TextChoices):
     COMMENT = "comment", "Comment"
-    REVIEW = "review", "Session review"  #reserved to the coach
+    REVIEW = "review", "Session review"  # reserved for the coach
 
 
 class ActivityComment(models.Model):
-    """Comments or review left by the coach (discussion canal)"""
+    """Comments or review left by the coach (discussion channel)"""
 
     activity = models.ForeignKey(Activity, on_delete=models.CASCADE, related_name="comments")
     author = models.ForeignKey(
@@ -238,7 +232,7 @@ class ActivityComment(models.Model):
     def __str__(self):
         return f"{self.author.username} on activity {self.activity_id}: {self.text[:30]}"
 
-#@enum
+
 class FriendshipStatus(models.TextChoices):
     PENDING = "pending", "Pending"
     ACCEPTED = "accepted", "Accepted"
@@ -296,7 +290,7 @@ class Message(models.Model):
     def __str__(self):
         return f"{self.sender.username} -> {self.recipient.username}: {self.text[:30]}"
 
-#@enum
+
 class NotificationKind(models.TextChoices):
     FRIEND_REQUEST = "friend_request", "Friend request"
     FRIEND_ACCEPTED = "friend_accepted", "Friend request accepted"
@@ -383,14 +377,14 @@ class SocialEvent(models.Model):
     )
     activity = models.OneToOneField(Activity, on_delete=models.CASCADE, related_name="social_event")
     location = models.CharField(max_length=120, blank=True)
-    review = models.TextField(blank=True)  # bilan partagé, écrit par l'organisateur
+    review = models.TextField(blank=True)  # shared recap written by the organizer
     review_updated_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"Event: {self.activity.title} ({self.organizer.username})"
 
-#@enum
+
 class ParticipantStatus(models.TextChoices):
     INVITED = "invited", "Invited"
     ACCEPTED = "accepted", "Accepted"
@@ -423,7 +417,7 @@ class EventParticipant(models.Model):
 
 
 class EventMessage(models.Model):
-    """Event's message canal"""
+    """Event message channel"""
 
     event = models.ForeignKey(SocialEvent, on_delete=models.CASCADE, related_name="messages")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")

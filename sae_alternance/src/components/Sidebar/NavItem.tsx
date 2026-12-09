@@ -1,6 +1,3 @@
-//Children sidebar element
-
-//defines our component shape
 interface NavItemProps {
     icon: string;
     label: string;
@@ -9,7 +6,6 @@ interface NavItemProps {
     onClick: () => void;
 }
 
-//creates component from sidebar info
 export default function NavItem({
                                     icon,
                                     label,

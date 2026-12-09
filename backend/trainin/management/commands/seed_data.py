@@ -39,7 +39,7 @@ from trainin.models import (
     TeamMember,
 )
 
-# Titres servant de clé de liaison entre activités réalisées et séances prévues.
+# Titles used as link keys between completed activities and planned sessions.
 INTERVAL_TITLE = "Interval session"
 UPPER_BODY_TITLE = "Upper body"
 
@@ -113,7 +113,7 @@ class Command(BaseCommand):
         ))
 
     def _create_account(self, username, **defaults):
-        """Compte de démo, avec le mot de passe de test s'il vient d'être créé."""
+        """Demo account, with the test password if it was just created."""
         user, created = get_user_model().objects.get_or_create(
             username=username, defaults=defaults
         )
@@ -134,7 +134,7 @@ class Command(BaseCommand):
         )
 
     def _seed_activities(self, user, now):
-        """Activités passées et prévues ; renvoie les passées indexées par titre."""
+        """Past and planned activities; returns the past ones indexed by title."""
         Activity.objects.filter(user=user).delete()
         done_by_title = {}
         for days, hour, sport, title, minutes, km, avg_hr, max_hr, cal, elev, rpe, notes in SAMPLE_ACTIVITIES:
@@ -178,7 +178,7 @@ class Command(BaseCommand):
         return done_by_title
 
     def _seed_notes(self, user):
-        """Notes exemple autour de la date du jour."""
+        """Sample notes around today's date."""
         Note.objects.filter(user=user).delete()
         today = timezone.localdate()
         Note.objects.create(user=user, date=today + timedelta(days=1), text="Penser à l'échauffement + hydratation", color=NoteColor.YELLOW)
@@ -186,7 +186,7 @@ class Command(BaseCommand):
         Note.objects.create(user=user, date=today - timedelta(days=2), text="Genou un peu sensible", color=NoteColor.BLUE)
 
     def _seed_meals(self, user):
-        """14 jours de repas planifiés à partir du lundi de la semaine en cours."""
+        """14 days of planned meals starting from the Monday of the current week."""
         Meal.objects.filter(user=user).delete()
         today = timezone.localdate()
         monday = today - timedelta(days=today.weekday())
@@ -205,11 +205,11 @@ class Command(BaseCommand):
                 )
 
     def _seed_coach(self, user, now, done_by_title):
-        """Comptes coach_marie et lea, lien coach-élève, activités de lea et retours du coach."""
+        """coach_marie and lea accounts, coach-student link, lea's activities and coach feedback."""
         coach = self._create_account("coach_marie")
         lea = self._create_account("lea")
 
-        # Coach : coach_marie  (mdp TEST : test1234)
+        # Coach: coach_marie (test password: test1234)
         coach_group, _ = Group.objects.get_or_create(name=COACH_GROUP)
         coach.groups.add(coach_group)
         CoachLink.objects.update_or_create(student=user, defaults={"coach": coach})
@@ -227,7 +227,6 @@ class Command(BaseCommand):
             duration=timedelta(minutes=50), distance_km=9.0, proposed_by=coach,
         )
 
-        #coach student's activities review
         ActivityComment.objects.create(
             activity=done_by_title["Morning run"], author=coach, kind=CommentKind.REVIEW, rating=4,
             text="Belle séance, allure régulière. Pense à t'hydrater avant le départ.",
@@ -245,7 +244,7 @@ class Command(BaseCommand):
         return coach, lea
 
     def _seed_friends(self, user, lea):
-        """Comptes de paul et emma et amitiés de thomas."""
+        """paul and emma accounts and thomas's friendships."""
         paul = self._create_account("paul")
         emma = self._create_account("emma")
         Friendship.objects.filter(Q(from_user=user) | Q(to_user=user)).delete()
@@ -255,7 +254,7 @@ class Command(BaseCommand):
         return paul, emma
 
     def _seed_messages(self, user, lea, now):
-        """Conversation privée thomas <-> lea, avec horodatage forcé."""
+        """Private conversation thomas <-> lea, with forced timestamps."""
         Message.objects.filter(Q(sender=user) | Q(recipient=user)).delete()
         conversation = [
             (lea, user, "Salut ! Tu cours demain matin ?", 95, True),
@@ -273,7 +272,7 @@ class Command(BaseCommand):
             Message.objects.filter(sender=sender, recipient=recipient, text=text).update(created_at=sent_at)
 
     def _seed_shared_activities(self, user, lea, now):
-        """Partages d'activités prévues entre thomas et lea."""
+        """Planned activity shares between thomas and lea."""
         long_ride = Activity.objects.get(user=user, status=ActivityStatus.PLANNED, title="Long ride")
         Activity.objects.create(
             user=lea, status=ActivityStatus.PLANNED, sport_type=long_ride.sport_type, title=long_ride.title,
@@ -292,7 +291,7 @@ class Command(BaseCommand):
         )
 
     def _seed_teams_and_events(self, user, lea, lucas, now):
-        """Amitié avec lucas, équipe du dimanche et événements sociaux ; renvoie l'événement piscine."""
+        """Friendship with lucas, Sunday team and social events; returns the swimming event."""
         Friendship.objects.filter(
             Q(from_user=user, to_user=lucas) | Q(from_user=lucas, to_user=user)
         ).delete()
@@ -344,7 +343,7 @@ class Command(BaseCommand):
         return pool
 
     def _seed_notifications(self, user, coach, paul, lea, pool, done_by_title, now):
-        """Notifications de thomas, dont l'invitation à l'événement piscine."""
+        """thomas's notifications, including the swimming event invitation."""
         Notification.objects.filter(user=user).delete()
         interval = done_by_title[INTERVAL_TITLE]
         notifications = [

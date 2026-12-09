@@ -1,7 +1,3 @@
-//Link between REACT and DJANGO
-
-//SENDS HTTP REQUEST TO OUR DJANGO API REST
-
 /*SUMMARY of our Api interactions: ex creating an activity
 
     - A React component gathers form info
@@ -22,7 +18,7 @@ const API_URL = "http://127.0.0.1:8000/api"; //Our django address and port
 const ACCESS_KEY = "access_token";
 const REFRESH_KEY = "refresh_token";
 
-//POST JSON sans authentification (login, refresh, register...) : boilerplate partagé
+//POST JSON without authentication (login, refresh, register...): shared boilerplate
 async function postJson(path: string, data: unknown): Promise<Response> {
     return fetch(`${API_URL}${path}`, {
         method: "POST",
@@ -167,8 +163,8 @@ export async function register(userData: RegisterInput): Promise<RegisterRespons
     const response = await postJson("/register/", userData);
 
     if (!response.ok) {
-        //On lance une ApiValidationError avec les erreurs champ par champ (ex: "password": [...]),
-        //pour que Register.tsx puisse les afficher sous chaque input
+        //Throw an ApiValidationError with per-field errors (ex: "password": [...]),
+        //so Register.tsx can display them under each input
         throw await readFieldErrors(response, "Registration failed");
     }
 

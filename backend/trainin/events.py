@@ -1,4 +1,4 @@
-"""Logic "metier" for social events
+"""Business logic for social events
 methods used in view_social.py
 
 """
@@ -18,11 +18,9 @@ from .models import (
 )
 from .notifications import notify
 
-#returns title event
 def event_title(event):
     return event.activity.title or event.activity.get_sport_type_display()
 
-#returns events the user can see (organizer or participant)
 def visible_events(user):
     return (
         SocialEvent.objects.filter(Q(organizer=user) | Q(participants__user=user))
@@ -32,11 +30,9 @@ def visible_events(user):
         .order_by("activity__started_at")
     )
 
-#returns the user corresponding to the participant
 def participant_of(event, user):
     return next((p for p in event.participants.all() if p.user_id == user.id), None)
 
-#determines if a user is a member of the event or not
 def is_member(event, user):
 
     if event.organizer_id == user.id:
@@ -44,13 +40,11 @@ def is_member(event, user):
     participant = participant_of(event, user)
     return participant is not None and participant.status == ParticipantStatus.ACCEPTED
 
-#returns a list containing the organizers and participants who accepted the invite
 def member_users(event):
     users = [event.organizer]
     users += [p.user for p in event.participants.all() if p.status == ParticipantStatus.ACCEPTED]
     return users
 
-#determines who can be invited to an event (friends,team members)
 def resolve_invitees(user, team_ids, friend_ids, current_friend_ids):
 
     wanted = set(friend_ids)
@@ -64,7 +58,6 @@ def resolve_invitees(user, team_ids, friend_ids, current_friend_ids):
     wanted.discard(user.id)
     return wanted & set(current_friend_ids)
 
-#add participant to an event
 def add_invitees(event, organizer, user_ids):
     already = set(event.participants.values_list("user_id", flat=True))
     title = event_title(event)
@@ -75,7 +68,6 @@ def add_invitees(event, organizer, user_ids):
         invited.append(user.username)
     return invited
 
-#transforms a Django object SocialEvent into a python dictionary containing all the infos the frontend needs
 def event_payload(event, user):
     activity = event.activity
     is_organizer = event.organizer_id == user.id
@@ -113,11 +105,10 @@ def event_payload(event, user):
         "review_updated_at": event.review_updated_at if member else None,
     }
 
-#everything needed in order to cancel an event
 def cancel_event(event, actor):
     title = event_title(event)
     for participant in event.participants.select_related("user"):
         if participant.status != ParticipantStatus.DECLINED:
             notify(participant.user, NotificationKind.EVENT_CANCELLED, actor, detail=title)
-    Activity.objects.filter(shared_from=event.activity).delete()  # copies des participants
-    event.activity.delete()  # supprime aussi l'événement, ses participants et son canal
+    Activity.objects.filter(shared_from=event.activity).delete()  # delete participants' copies
+    event.activity.delete()  # also deletes the event, its participants and its channel

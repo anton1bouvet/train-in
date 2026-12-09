@@ -15,7 +15,7 @@ export default function EventsCard({ onNavigate, onOpenEvent, onSessionExpired }
   const [events, setEvents] = useState<EventData[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
 
   useEffect(() => {
     getEvents()
@@ -52,7 +52,7 @@ export default function EventsCard({ onNavigate, onOpenEvent, onSessionExpired }
 
       {invitations.map((e) => (
         <div key={e.id} className="border border-primary rounded p-2 mb-2">
-          {/* Vrai bouton (accessibilité) ; Accept/Decline restent des boutons frères */}
+          {/* Real button (accessibility); Accept/Decline stay sibling buttons */}
           <button
             type="button"
             className="btn p-0 border-0 text-start w-100 d-block"
