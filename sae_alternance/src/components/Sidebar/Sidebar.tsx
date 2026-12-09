@@ -50,7 +50,11 @@ export default function Sidebar({ active, onSelect, isCoach }: Readonly<SidebarP
                     overflowX: "hidden",
                 }}
             >
-                <div className="d-flex align-items-center justify-content-between mb-4">
+                <div
+                    className={`d-flex align-items-center mb-4 ${
+                        isCollapsed ? "justify-content-center" : "justify-content-between"
+                    }`}
+                >
                     {!isCollapsed && (
                         <h5 className="brand m-0">
                             TRAIN<span className="brand-dash">-</span>IN
