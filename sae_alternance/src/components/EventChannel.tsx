@@ -18,7 +18,7 @@ function formatTime(iso: string): string {
 }
 
 
-export default function EventChannel({ eventId, onSessionExpired }: EventChannelProps) {
+export default function EventChannel({ eventId, onSessionExpired }: Readonly<EventChannelProps>) {
   const [messages, setMessages] = useState<EventChatMessage[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,8 +70,7 @@ export default function EventChannel({ eventId, onSessionExpired }: EventChannel
   return (
     <div className="card shadow-sm mb-4">
       <div className="card-header">
-        <i className="bi bi-chat-square-text me-2"></i>
-        Discussion
+        <i className="bi bi-chat-square-text me-2"></i>Discussion
       </div>
 
       <div ref={scrollRef} className="card-body" style={{ height: 320, overflowY: "auto" }}>
@@ -107,11 +106,11 @@ export default function EventChannel({ eventId, onSessionExpired }: EventChannel
             // Entrée envoie, Maj+Entrée fait un retour à la ligne
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              handleSend();
+              void handleSend();
             }
           }}
         />
-        <button type="button" className="btn btn-primary" disabled={text.trim() === ""} onClick={handleSend}>
+        <button type="button" className="btn btn-primary" disabled={text.trim() === ""} onClick={() => { void handleSend(); }}>
           <i className="bi bi-send"></i>
           <span className="visually-hidden">Send</span>
         </button>

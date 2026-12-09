@@ -10,7 +10,7 @@ interface CoachCardProps {
 }
 
 
-export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardProps) {
+export default function CoachCard({ onOpenReview, onSessionExpired }: Readonly<CoachCardProps>) {
   const [coach, setCoach] = useState<Coach | null>(null);
   const [feedback, setFeedback] = useState<CoachFeedback[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,7 +66,7 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardP
           </span>
           <span>
             <button type="button" className="btn btn-sm btn-link p-0 me-2" onClick={() => setIsEditing(true)}>Change</button>
-            <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => run(removeMyCoach)}>Remove</button>
+            <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => { void run(removeMyCoach); }}>Remove</button>
           </span>
         </div>
       )}
@@ -86,7 +86,7 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardP
               type="button"
               className="btn btn-primary"
               disabled={username.trim() === ""}
-              onClick={() => run(() => setMyCoach(username.trim()))}
+              onClick={() => { void run(() => setMyCoach(username.trim())); }}
             >
               Set coach
             </button>

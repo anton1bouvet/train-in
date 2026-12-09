@@ -15,7 +15,95 @@ interface EventDetailProps {
   onOpenReview: (activityId: number) => void;
 }
 
-export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview }: EventDetailProps) {
+interface SharedReviewCardProps {
+  event: EventData;
+  reviewDraft: string | null;
+  onDraftChange: (value: string) => void;
+  onSave: () => void;
+}
+
+// Bloc « avis partagé » : l'organisateur le rédige, les participants le lisent
+function SharedReviewCard({ event, reviewDraft, onDraftChange, onSave }: Readonly<SharedReviewCardProps>) {
+  const reviewValue = reviewDraft ?? event.review;
+
+  let body;
+  if (event.is_organizer) {
+    body = (
+      <>
+        <textarea
+          className="form-control mb-2"
+          rows={4}
+          maxLength={5000}
+          placeholder={event.started ? "Write a summary of the session for everyone..." : "Available once the event has started."}
+          disabled={!event.started}
+          value={reviewValue}
+          onChange={(e) => onDraftChange(e.target.value)}
+        />
+        <button type="button" className="btn btn-primary btn-sm" disabled={reviewDraft === null || !event.started} onClick={onSave}>
+          Share the review
+        </button>
+      </>
+    );
+  } else if (event.review) {
+    body = <p className="mb-0" style={{ whiteSpace: "pre-wrap" }}>{event.review}</p>;
+  } else {
+    body = <p className="text-muted mb-0">The organizer has not shared a review yet.</p>;
+  }
+
+  return (
+    <div className="card shadow-sm mb-4">
+      <div className="card-body">
+        <h6 className="text-muted text-uppercase small mb-3">
+          <i className="bi bi-journal-text me-2"></i>Shared review
+        </h6>
+        {body}
+      </div>
+    </div>
+  );
+}
+
+interface AnswerCardProps {
+  event: EventData;
+  onRespond: (status: "accepted" | "declined") => void;
+  onOpenReview: (activityId: number) => void;
+}
+
+// Carte « votre réponse » du participant (accepter / refuser l'invitation)
+function AnswerCard({ event, onRespond, onOpenReview }: Readonly<AnswerCardProps>) {
+  return (
+    <div className="card shadow-sm mb-4 border-primary">
+      <div className="card-body">
+        <h6 className="text-muted text-uppercase small mb-3">Your answer</h6>
+        <div className="d-flex gap-2 mb-2">
+          <button
+            type="button"
+            className={`btn flex-fill ${event.my_status === "accepted" ? "btn-success" : "btn-outline-success"}`}
+            onClick={() => onRespond("accepted")}
+          >
+            <i className="bi bi-check-lg me-1"></i>
+            {event.my_status === "accepted" ? "Going" : "Accept"}
+          </button>
+          <button
+            type="button"
+            className={`btn flex-fill ${event.my_status === "declined" ? "btn-danger" : "btn-outline-danger"}`}
+            onClick={() => onRespond("declined")}
+          >
+            <i className="bi bi-x-lg me-1"></i>
+            {event.my_status === "declined" ? "Declined" : "Decline"}
+          </button>
+        </div>
+        {event.my_status === "accepted" && <p className="small text-muted mb-2">The session was added to your planning.</p>}
+        {event.activity !== null && (
+          <button type="button" className="btn btn-link btn-sm px-0" onClick={() => onOpenReview(event.activity!)}>
+            Open my session
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview }: Readonly<EventDetailProps>) {
   const [event, setEvent] = useState<EventData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -79,12 +167,16 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
     }
   };
 
+  const handleRespond = (status: "accepted" | "declined") => {
+    if (!event) return;
+    void run(() => respondToEvent(event.id, status));
+  };
+
   if (!event) {
     return (
       <div style={{ maxWidth: 960 }}>
         <button type="button" className="btn btn-link px-0 mb-2" onClick={onBack}>
-          <i className="bi bi-arrow-left me-1"></i>
-          Back
+          <i className="bi bi-arrow-left me-1"></i>Back
         </button>
         {error ? <div className="alert alert-danger">{error}</div> : <p>Loading...</p>}
       </div>
@@ -95,13 +187,11 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
     going: event.participants.filter((p) => p.status === "accepted").length,
     total: event.participants.length,
   };
-  const reviewValue = reviewDraft ?? event.review;
 
   return (
     <div style={{ maxWidth: 960 }}>
       <button type="button" className="btn btn-link px-0 mb-2" onClick={onBack}>
-        <i className="bi bi-arrow-left me-1"></i>
-        All events
+        <i className="bi bi-arrow-left me-1"></i>All events
       </button>
 
       <div className="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
@@ -120,12 +210,10 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
         {event.is_organizer && (
           <div className="text-nowrap">
             <button type="button" className="btn btn-outline-secondary btn-sm me-2" onClick={() => setEditing(true)}>
-              <i className="bi bi-pencil me-1"></i>
-              Edit
+              <i className="bi bi-pencil me-1"></i>Edit
             </button>
-            <button type="button" className="btn btn-outline-danger btn-sm" onClick={handleCancel}>
-              <i className="bi bi-x-circle me-1"></i>
-              Cancel event
+            <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => { void handleCancel(); }}>
+              <i className="bi bi-x-circle me-1"></i>Cancel event
             </button>
           </div>
         )}
@@ -148,35 +236,12 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
 
           {event.can_chat ? (
             <>
-              <div className="card shadow-sm mb-4">
-                <div className="card-body">
-                  <h6 className="text-muted text-uppercase small mb-3">
-                    <i className="bi bi-journal-text me-2"></i>
-                    Shared review
-                  </h6>
-                  {event.is_organizer ? (
-                    <>
-                      <textarea
-                        className="form-control mb-2"
-                        rows={4}
-                        maxLength={5000}
-                        placeholder={event.started ? "Write a summary of the session for everyone..." : "Available once the event has started."}
-                        disabled={!event.started}
-                        value={reviewValue}
-                        onChange={(e) => setReviewDraft(e.target.value)}
-                      />
-                      <button type="button" className="btn btn-primary btn-sm" disabled={reviewDraft === null || !event.started} onClick={handleSaveReview}>
-                        Share the review
-                      </button>
-                    </>
-                  ) : event.review ? (
-                    <p className="mb-0" style={{ whiteSpace: "pre-wrap" }}>{event.review}</p>
-                  ) : (
-                    <p className="text-muted mb-0">The organizer has not shared a review yet.</p>
-                  )}
-                </div>
-              </div>
-
+              <SharedReviewCard
+                event={event}
+                reviewDraft={reviewDraft}
+                onDraftChange={setReviewDraft}
+                onSave={handleSaveReview}
+              />
               <EventChannel eventId={event.id} onSessionExpired={onSessionExpired} />
             </>
           ) : (
@@ -188,42 +253,13 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
 
         <div className="col-12 col-lg-5">
           {!event.is_organizer && (
-            <div className="card shadow-sm mb-4 border-primary">
-              <div className="card-body">
-                <h6 className="text-muted text-uppercase small mb-3">Your answer</h6>
-                <div className="d-flex gap-2 mb-2">
-                  <button
-                    type="button"
-                    className={`btn flex-fill ${event.my_status === "accepted" ? "btn-success" : "btn-outline-success"}`}
-                    onClick={() => run(() => respondToEvent(event.id, "accepted"))}
-                  >
-                    <i className="bi bi-check-lg me-1"></i>
-                    {event.my_status === "accepted" ? "Going" : "Accept"}
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn flex-fill ${event.my_status === "declined" ? "btn-danger" : "btn-outline-danger"}`}
-                    onClick={() => run(() => respondToEvent(event.id, "declined"))}
-                  >
-                    <i className="bi bi-x-lg me-1"></i>
-                    {event.my_status === "declined" ? "Declined" : "Decline"}
-                  </button>
-                </div>
-                {event.my_status === "accepted" && <p className="small text-muted mb-2">The session was added to your planning.</p>}
-                {event.activity !== null && (
-                  <button type="button" className="btn btn-link btn-sm px-0" onClick={() => onOpenReview(event.activity!)}>
-                    Open my session
-                  </button>
-                )}
-              </div>
-            </div>
+            <AnswerCard event={event} onRespond={handleRespond} onOpenReview={onOpenReview} />
           )}
 
           {event.is_organizer && event.activity !== null && (
             <div className="mb-4">
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => onOpenReview(event.activity!)}>
-                <i className="bi bi-clipboard-check me-1"></i>
-                Open my session
+                <i className="bi bi-clipboard-check me-1"></i>Open my session
               </button>
             </div>
           )}
@@ -234,8 +270,7 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
                 <h6 className="text-muted text-uppercase small mb-0">Participants ({event.participants.length})</h6>
                 {event.is_organizer && (
                   <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setInviting((v) => !v)}>
-                    <i className="bi bi-person-plus me-1"></i>
-                    Invite more
+                    <i className="bi bi-person-plus me-1"></i>Invite more
                   </button>
                 )}
               </div>
@@ -251,7 +286,7 @@ export default function EventDetail({ id, onBack, onSessionExpired, onOpenReview
                     type="button"
                     className="btn btn-primary btn-sm mt-2"
                     disabled={invites.teamIds.length === 0 && invites.friendIds.length === 0}
-                    onClick={handleInvite}
+                    onClick={() => { void handleInvite(); }}
                   >
                     Send invitations
                   </button>

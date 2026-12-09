@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { register, validateAccount, ApiValidationError } from "../services/Api";
 import PasswordInput from "./PasswordInput";
 import SportProfileFields from "./SportProfileFields.tsx";
@@ -14,9 +14,9 @@ interface RegisterProps {
     onSwitchToLogin: () => void;
 }
 
-const STEP1_FIELDS = ["username", "email", "password", "birth_date"];
+const STEP1_FIELDS: ReadonlySet<string> = new Set(["username", "email", "password", "birth_date"]);
 
-export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) {
+export default function Register({ onSuccess, onSwitchToLogin }: Readonly<RegisterProps>) {
     const [step, setStep] = useState<1 | 2>(1);
 
     const [username, setUsername] = useState("");
@@ -29,28 +29,40 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
     const [isLoading, setIsLoading] = useState(false);
     const [isValidating, setIsValidating] = useState(false);
 
-    const updateProfile = (field: keyof SportProfileValues, value: string | number | "") =>
+    const formRef = useRef<HTMLFormElement | null>(null);
+
+    const updateProfile = (field: keyof SportProfileValues, value: string | number) =>
         setSportProfile((prev) => ({ ...prev, [field]: value }));
 
     // Enter submits from any field, bypassing whatever blocks the browser's
     // implicit submission (autofilled fields, date pickers, focus quirks).
-    const submitOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
-        const target = event.target as HTMLElement;
-        if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            target.tagName !== "BUTTON" &&
-            target.tagName !== "TEXTAREA"
-        ) {
-            event.preventDefault();
-            event.currentTarget.requestSubmit();
-        }
-    };
+    // Attached imperatively (not as a JSX prop) so the listener does not sit
+    // on a non-interactive element.
+    useEffect(() => {
+        const form = formRef.current;
+        if (form === null) return;
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement;
+            if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                target.tagName !== "BUTTON" &&
+                target.tagName !== "TEXTAREA"
+            ) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        };
+
+        form.addEventListener("keydown", onKeyDown);
+        return () => form.removeEventListener("keydown", onKeyDown);
+    }, [step]);
 
     const applyApiError = (error: unknown, backToStep1 = false) => {
         if (error instanceof ApiValidationError && Object.keys(error.fields).length > 0) {
             setErrors(error.fields);
-            if (backToStep1 && Object.keys(error.fields).some((field) => STEP1_FIELDS.includes(field))) {
+            if (backToStep1 && Object.keys(error.fields).some((field) => STEP1_FIELDS.has(field))) {
                 setStep(1);
             }
         } else {
@@ -67,7 +79,8 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
         else if (!/^[a-zA-Z0-9]+$/.test(username)) newErrors.username = "Only letters and numbers are allowed.";
 
         if (!email) newErrors.email = "Email is required.";
-        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = "Enter a valid email address.";
+        // Disjoint character classes (no ".") keep the matching linear.
+        else if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) newErrors.email = "Enter a valid email address.";
 
         if (!password) newErrors.password = "Password is required.";
         else if (password.length < 8) newErrors.password = "Password must be at least 8 characters.";
@@ -105,7 +118,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
         setStep(1);
     };
 
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         setServerError(null);
         setErrors({});
@@ -162,7 +175,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
                     )}
 
                     {step === 1 ? (
-                        <form onSubmit={(e) => { e.preventDefault(); handleNext(); }} onKeyDown={submitOnEnter}>
+                        <form ref={formRef} onSubmit={(e) => { e.preventDefault(); void handleNext(); }}>
                             {/* Nom d'utilisateur */}
                             <div className="mb-3">
                                 <label htmlFor="username" className="form-label">
@@ -240,7 +253,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
                             </div>
                         </form>
                     ) : (
-                        <form onSubmit={handleSubmit} onKeyDown={submitOnEnter}>
+                        <form ref={formRef} onSubmit={handleSubmit}>
                             {/* Taille, poids, sport : tous facultatifs, gardés si renseignés */}
                             <SportProfileFields
                                 idPrefix="register"

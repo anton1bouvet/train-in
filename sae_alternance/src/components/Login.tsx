@@ -1,5 +1,4 @@
-import { useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { login } from "../services/Api";
 import PasswordInput from "./PasswordInput";
 
@@ -9,7 +8,7 @@ interface LoginProps {
   onSwitchToRegister: () => void;
 }
 
-export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
+export default function Login({ onSuccess, onSwitchToRegister }: Readonly<LoginProps>) {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -20,23 +19,35 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
 
   const [isLoading, setIsLoading] = useState(false);
 
+  const formRef = useRef<HTMLFormElement | null>(null);
+
   // Enter submits from any field, bypassing whatever blocks the browser's
   // implicit submission (autofilled fields, date pickers, focus quirks).
-  const submitOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
-    const target = event.target as HTMLElement;
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      target.tagName !== "BUTTON" &&
-      target.tagName !== "TEXTAREA"
-    ) {
-      event.preventDefault();
-      event.currentTarget.requestSubmit();
-    }
-  };
+  // Attached imperatively (not as a JSX prop) so the listener does not sit
+  // on a non-interactive element.
+  useEffect(() => {
+    const form = formRef.current;
+    if (form === null) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey &&
+        target.tagName !== "BUTTON" &&
+        target.tagName !== "TEXTAREA"
+      ) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    };
+
+    form.addEventListener("keydown", onKeyDown);
+    return () => form.removeEventListener("keydown", onKeyDown);
+  }, []);
 
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setIsLoading(true);
@@ -70,7 +81,7 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
               TRAIN<span className="brand-dash">-</span>IN
             </h4>
 
-          <form onSubmit={handleSubmit} onKeyDown={submitOnEnter}>
+          <form ref={formRef} onSubmit={handleSubmit}>
             <div className="mb-3">
               <label htmlFor="username" className="form-label">
                 Username

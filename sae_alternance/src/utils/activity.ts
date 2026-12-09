@@ -74,16 +74,22 @@ export function groupEventsByDay(planned: Activity[], done: Activity[]): Record<
   const byDay: Record<string, CalendarEvent[]> = {};
   const add = (activity: Activity, kind: EventKind) => {
     const key = toDateTimeLocal(activity.started_at).slice(0, 10);
-    (byDay[key] ??= []).push({ activity, kind });
+    byDay[key] ??= [];
+    byDay[key].push({ activity, kind });
   };
   planned.forEach((p) => add(p, getPlannedState(p)));
   done.filter((d) => d.planned_activity === null).forEach((d) => add(d, "done"));
-  Object.values(byDay).forEach((list) => list.sort((a, b) => a.activity.started_at.localeCompare(b.activity.started_at)));
+  Object.values(byDay).forEach((list) => {
+    list.sort((a, b) => a.activity.started_at.localeCompare(b.activity.started_at));
+  });
   return byDay;
 }
 
 export function groupNotesByDay(notes: Note[]): Record<string, Note[]> {
   const byDay: Record<string, Note[]> = {};
-  notes.forEach((n) => (byDay[n.date] ??= []).push(n));
+  notes.forEach((n) => {
+    byDay[n.date] ??= [];
+    byDay[n.date].push(n);
+  });
   return byDay;
 }

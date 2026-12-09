@@ -15,7 +15,7 @@ interface WeekPreviewProps {
 const MAX_ITEMS = 3;
 
 
-export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired }: WeekPreviewProps) {
+export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired }: Readonly<WeekPreviewProps>) {
   const [planned, setPlanned] = useState<Activity[]>([]);
   const [done, setDone] = useState<Activity[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -68,25 +68,18 @@ export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired
                 </div>
 
                 {shownEvents.map(({ activity, kind }) => (
-                  // Clickable inside a clickable Card: keyboard support + stopPropagation
-                  // so it does not trigger the Card's own navigation
-                  <div
+                  // Real button inside the clickable Card: stopPropagation keeps the
+                  // click (and Enter/Space) from triggering the Card's own navigation
+                  <button
+                    type="button"
                     key={activity.id}
-                    role="button"
-                    tabIndex={0}
-                    className={`badge ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
+                    className={`badge border-0 ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
                     title={activity.title || activity.sport_label}
                     onClick={(e) => { e.stopPropagation(); onOpenReview(activity.id); }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onOpenReview(activity.id);
-                      }
-                    }}
+                    onKeyDown={(e) => { e.stopPropagation(); }}
                   >
                     {activity.title || activity.sport_label}
-                  </div>
+                  </button>
                 ))}
 
                 {shownNotes.map((n) => (

@@ -11,7 +11,7 @@ interface EventsCardProps {
 }
 
 
-export default function EventsCard({ onNavigate, onOpenEvent, onSessionExpired }: EventsCardProps) {
+export default function EventsCard({ onNavigate, onOpenEvent, onSessionExpired }: Readonly<EventsCardProps>) {
   const [events, setEvents] = useState<EventData[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,14 +51,21 @@ export default function EventsCard({ onNavigate, onOpenEvent, onSessionExpired }
       )}
 
       {invitations.map((e) => (
-        <div key={e.id} className="border border-primary rounded p-2 mb-2" onClick={(ev) => { ev.stopPropagation(); onOpenEvent(e.id); }}>
-          <div className="small text-primary fw-semibold">Invitation from {e.organizer.username}</div>
-          <div className="text-truncate">{e.title}</div>
-          <div className="small text-muted mb-1">{formatDateTime(e.started_at, true)}</div>
-          <button type="button" className="btn btn-sm btn-success me-1" onClick={(ev) => { ev.stopPropagation(); answer(e, "accepted"); }}>
+        <div key={e.id} className="border border-primary rounded p-2 mb-2">
+          {/* Vrai bouton (accessibilité) ; Accept/Decline restent des boutons frères */}
+          <button
+            type="button"
+            className="btn p-0 border-0 text-start w-100 d-block"
+            onClick={(ev) => { ev.stopPropagation(); onOpenEvent(e.id); }}
+          >
+            <span className="small text-primary fw-semibold d-block">Invitation from {e.organizer.username}</span>
+            <span className="d-block text-truncate">{e.title}</span>
+            <span className="small text-muted d-block mb-1">{formatDateTime(e.started_at, true)}</span>
+          </button>
+          <button type="button" className="btn btn-sm btn-success me-1" onClick={(ev) => { ev.stopPropagation(); void answer(e, "accepted"); }}>
             Accept
           </button>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={(ev) => { ev.stopPropagation(); answer(e, "declined"); }}>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={(ev) => { ev.stopPropagation(); void answer(e, "declined"); }}>
             Decline
           </button>
         </div>
@@ -67,14 +74,20 @@ export default function EventsCard({ onNavigate, onOpenEvent, onSessionExpired }
       {upcoming.length > 0 && (
         <ul className="list-unstyled mb-0">
           {upcoming.map((e) => (
-            <li key={e.id} className="mb-2" onClick={(ev) => { ev.stopPropagation(); onOpenEvent(e.id); }}>
-              <div className="d-flex justify-content-between">
-                <span className="text-truncate">{e.title}</span>
-                <span className={`badge ms-2 ${e.is_organizer ? "bg-primary" : "bg-success"}`}>{e.is_organizer ? "Organizer" : "Going"}</span>
-              </div>
-              <small className="text-muted">
-                {formatDateTime(e.started_at, true)} · {e.participants.filter((p) => p.status === "accepted").length} going
-              </small>
+            <li key={e.id} className="mb-2">
+              <button
+                type="button"
+                className="btn p-0 border-0 text-start w-100"
+                onClick={(ev) => { ev.stopPropagation(); onOpenEvent(e.id); }}
+              >
+                <span className="d-flex justify-content-between">
+                  <span className="text-truncate">{e.title}</span>
+                  <span className={`badge ms-2 ${e.is_organizer ? "bg-primary" : "bg-success"}`}>{e.is_organizer ? "Organizer" : "Going"}</span>
+                </span>
+                <small className="text-muted">
+                  {formatDateTime(e.started_at, true)} · {e.participants.filter((p) => p.status === "accepted").length} going
+                </small>
+              </button>
             </li>
           ))}
         </ul>

@@ -9,7 +9,7 @@ interface TopBarProps {
   onProfileClick: () => void;
 }
 
-export default function TopBar({ title, onLogout, onNotificationClick, onSessionExpired, onProfileClick }: TopBarProps) {
+export default function TopBar({ title, onLogout, onNotificationClick, onSessionExpired, onProfileClick }: Readonly<TopBarProps>) {
   return (
     <div className="d-flex align-items-center justify-content-between border-bottom px-4 py-3">
       <button

@@ -16,7 +16,7 @@ export default function NavItem({
                                     isActive,
                                     isCollapsed = false,
                                     onClick,
-                                }: NavItemProps) {
+                                }: Readonly<NavItemProps>) {
     return (
         <li className="nav-item">
             <button

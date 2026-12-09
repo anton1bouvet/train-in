@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { getActivities, getMe, getProfile, updateProfile } from "../services/Api";
 import type { Activity, Profile } from "../services/Api";
 import SportProfileFields from "./SportProfileFields.tsx";
@@ -14,7 +14,7 @@ interface ProfileProps {
     onSessionExpired: () => void;
 }
 
-export default function Profile({ onSessionExpired }: ProfileProps) {
+export default function Profile({ onSessionExpired }: Readonly<ProfileProps>) {
     // Infos en lecture seule (username via /me/), le reste est éditable
     const [username, setUsername] = useState("");
     const [sportProfile, setSportProfile] = useState<SportProfileValues>(emptySportProfile);
@@ -68,7 +68,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
             });
     }, [onSessionExpired]);
 
-    const handleChange = (field: keyof SportProfileValues, value: string | number | "") => {
+    const handleChange = (field: keyof SportProfileValues, value: string | number) => {
         setSportProfile((prev) => ({ ...prev, [field]: value }));
     };
 
@@ -79,7 +79,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         setServerError(null);
         setSuccess(null);

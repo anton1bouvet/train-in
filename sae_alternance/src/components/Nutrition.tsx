@@ -13,7 +13,7 @@ interface NutritionProps {
 // From to create or edit a meal
 type FormTarget = { meal?: Meal; date: string };
 
-export default function Nutrition({ onSessionExpired }: NutritionProps) {
+export default function Nutrition({ onSessionExpired }: Readonly<NutritionProps>) {
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [meals, setMeals] = useState<Meal[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
   };
 
   const handleDelete = (meal: Meal) => {
-    if (window.confirm(`Delete "${meal.name}"?`)) run(() => deleteMeal(meal.id));
+    if (window.confirm(`Delete "${meal.name}"?`)) void run(() => deleteMeal(meal.id));
   };
 
   const changeWeek = (delta: number) =>
@@ -142,7 +142,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
                       className="form-check-input me-3 mt-0"
                       aria-label={`Eaten: ${m.name}`}
                       checked={m.eaten}
-                      onChange={(e) => run(() => updateMeal(m.id, { eaten: e.target.checked }))}
+                      onChange={(e) => { void run(() => updateMeal(m.id, { eaten: e.target.checked })); }}
                     />
                     <div className="flex-grow-1">
                       <div className={m.eaten ? "text-decoration-line-through text-muted" : ""}>

@@ -35,6 +35,23 @@
   --bs-border-radius: 10px;
   --bs-border-radius-sm: 6px;
   --bs-border-radius-lg: 14px;
+
+  /* Semantic colors: one brand green and one brick red everywhere.
+     These variables feed alerts, invalid feedback and form validation states;
+     the button overrides below replace Bootstrap's compiled literals. */
+  --bs-success: var(--ti-green);
+  --bs-success-rgb: 14, 124, 74;
+  --bs-success-text-emphasis: #0b5f39;
+  --bs-success-bg-subtle: #e3f2ea;
+  --bs-success-border-subtle: #c8e4d5;
+
+  --bs-danger: #b3402f;
+  --bs-danger-rgb: 179, 64, 47;
+  --bs-danger-text-emphasis: #a63a2a;
+  --bs-danger-bg-subtle: #f6e3de;
+  --bs-danger-border-subtle: #edcfc7;
+  --bs-form-invalid-color: #a63a2a;
+  --bs-form-invalid-border-color: #b3402f;
 }
 
 body {
@@ -98,25 +115,6 @@ h1, h2, h3, h4, h5, h6, .display-4 {
 .form-check-input:focus {
   border-color: var(--ti-green-mint);
   box-shadow: 0 0 0 0.2rem rgba(14, 124, 74, 0.18);
-}
-
-/* Semantic colors: one brand green and one brick red everywhere.
-   These variables feed alerts, invalid feedback and form validation states;
-   the button overrides below replace Bootstrap's compiled literals. */
-:root {
-  --bs-success: var(--ti-green);
-  --bs-success-rgb: 14, 124, 74;
-  --bs-success-text-emphasis: #0b5f39;
-  --bs-success-bg-subtle: #e3f2ea;
-  --bs-success-border-subtle: #c8e4d5;
-
-  --bs-danger: #b3402f;
-  --bs-danger-rgb: 179, 64, 47;
-  --bs-danger-text-emphasis: #a63a2a;
-  --bs-danger-bg-subtle: #f6e3de;
-  --bs-danger-border-subtle: #edcfc7;
-  --bs-form-invalid-color: #a63a2a;
-  --bs-form-invalid-border-color: #b3402f;
 }
 
 .btn-success {
@@ -411,7 +409,62 @@ h1, h2, h3, h4, h5, h6, .display-4 {
 .side-shell .nav-pills .nav-link.active,
 .side-shell .nav-link.active {
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: #2c5845;
+}
+
+/* Clickable cards: the stretched-link overlay must not swallow clicks on
+   real controls rendered inside the card (chips, period selector, actions). */
+.card .btn {
+  position: relative;
+  z-index: 2;
+}
+
+button.stretched-link {
+  cursor: pointer;
+}
+
+.card:has(> .stretched-link:focus-visible) {
+  outline: 2px solid var(--ti-green);
+  outline-offset: 2px;
+}
+
+/* Cardiac-load meter: native <progress> restyled to the DA */
+progress.health-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 1rem;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #e9eeec;
+}
+
+progress.health-progress::-webkit-progress-bar {
+  background-color: #e9eeec;
+}
+
+progress.health-progress::-webkit-progress-value {
+  background-color: var(--bs-success);
+}
+
+progress.health-progress.bg-warning::-webkit-progress-value {
+  background-color: var(--bs-warning);
+}
+
+progress.health-progress.bg-danger::-webkit-progress-value {
+  background-color: var(--bs-danger);
+}
+
+progress.health-progress::-moz-progress-bar {
+  background-color: var(--bs-success);
+}
+
+progress.health-progress.bg-warning::-moz-progress-bar {
+  background-color: var(--bs-warning);
+}
+
+progress.health-progress.bg-danger::-moz-progress-bar {
+  background-color: var(--bs-danger);
 }
 
 .side-shell hr {

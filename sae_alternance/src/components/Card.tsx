@@ -17,7 +17,7 @@ const columnClass = {
 };
 
 
-export default function Card({ title, icon, children, onClick, isLoading = false, error = null, size = "normal" }: CardProps) {
+export default function Card({ title, icon, children, onClick, isLoading = false, error = null, size = "normal" }: Readonly<CardProps>) {
   const clickable = onClick !== undefined;
 
   const renderBody = () => {
@@ -28,26 +28,16 @@ export default function Card({ title, icon, children, onClick, isLoading = false
 
   return (
     <div className={columnClass[size]}>
-      <div
-        className="card h-100 shadow-sm"
-        style={clickable ? { cursor: "pointer" } : undefined}
-        onClick={onClick}
-        // accessibilité clavier pour les cards cliquables
-        role={clickable ? "button" : undefined}
-        tabIndex={clickable ? 0 : undefined}
-        // Enter AND Space activate a role="button" element (Space also scrolls the page,
-        // so it must be prevented); both keys get the same behavior as a real button
-        onKeyDown={
-          clickable
-            ? (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onClick();
-                }
-              }
-            : undefined
-        }
-      >
+      <div className="card h-100 shadow-sm position-relative">
+        {clickable && (
+          // Real button stretched over the whole card (Bootstrap "stretched-link"):
+          // keyboard-activatable like any button, and real controls inside the card
+          // (chips, period selector, action buttons) stay clickable above the
+          // overlay thanks to the .card .btn z-index rule in index.css.
+          <button type="button" className="stretched-link btn p-0 border-0" onClick={onClick}>
+            <span className="visually-hidden">Open {title}</span>
+          </button>
+        )}
         <div className="card-body">
           <div className="d-flex align-items-center justify-content-between mb-3">
             <h6 className="text-muted text-uppercase small mb-0">

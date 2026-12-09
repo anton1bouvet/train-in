@@ -19,7 +19,7 @@ interface Row {
   done: number;
 }
 
-function Stat({ label, value }: { label: string; value: string | number | null }) {
+function Stat({ label, value }: Readonly<{ label: string; value: string | number | null }>) {
   if (value === null || value === "") return null;
   return (
     <div className="col-6">
@@ -29,7 +29,165 @@ function Stat({ label, value }: { label: string; value: string | number | null }
   );
 }
 
-export default function ActivityReview({ id, onBack, onSessionExpired }: ActivityReviewProps) {
+// Lignes comparables entre séance prévue et réalisée (unités identiques)
+function buildRows(planned: Activity | null, done: Activity | null): Row[] {
+  const rows: Row[] = [];
+  if (planned !== null && done !== null) {
+    rows.push({ label: "Duration", unit: "min", planned: planned.duration_minutes, done: done.duration_minutes });
+    if (planned.distance_km !== null && done.distance_km !== null && planned.distance_km > 0) {
+      rows.push({ label: "Distance", unit: "km", planned: planned.distance_km, done: done.distance_km });
+    }
+  }
+  return rows;
+}
+
+// Titre affiché : celui de la séance réalisée, sinon de la prévue
+function sessionTitle(planned: Activity | null, done: Activity | null): string | undefined {
+  return done?.title || planned?.title || done?.sport_label || planned?.sport_label;
+}
+
+const numStat = (value: number | null, format: (n: number) => string): string | null =>
+  value !== null ? format(value) : null;
+
+// Carte séance "Planned" ou "Done" : même structure, bordure et stats selon le type
+function SessionCard({ kind, activity, isOwner, onShare, onEdit }: Readonly<{
+  kind: "planned" | "done";
+  activity: Activity;
+  isOwner: boolean;
+  onShare: () => void;
+  onEdit: () => void;
+}>) {
+  const heading = kind === "done" ? "Done" : "Planned";
+  const icon = kind === "done" ? "bi-lightning-charge" : "bi-clipboard-check";
+  const borderClass = kind === "done" ? "border-success" : "border-primary";
+  const stats: { label: string; value: string | null }[] = [
+    { label: "Duration", value: `${activity.duration_minutes} min` },
+    { label: "Distance", value: numStat(activity.distance_km, (n) => `${n} km`) },
+  ];
+  if (kind === "done") {
+    stats.push(
+      { label: "Avg heart rate", value: numStat(activity.avg_heart_rate, (n) => `${n} bpm`) },
+      { label: "Max heart rate", value: numStat(activity.max_heart_rate, (n) => `${n} bpm`) },
+      { label: "Calories", value: numStat(activity.calories, (n) => `${n} kcal`) },
+      { label: "Elevation", value: numStat(activity.elevation_gain_m, (n) => `${n} m`) },
+      { label: "Perceived effort", value: numStat(activity.perceived_effort, (n) => `${n} / 10`) },
+    );
+  }
+
+  return (
+    <div className="col-12 col-md-6">
+      <div className={`card h-100 shadow-sm ${borderClass}`}>
+        <div className="card-body">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h6 className="text-muted text-uppercase small mb-0">
+              <i className={`bi ${icon} me-2`}></i>{heading}
+            </h6>
+            {isOwner && (
+              <span>
+                <button type="button" className="btn btn-sm btn-outline-secondary me-1" aria-label="Share" onClick={onShare}>
+                  <i className="bi bi-share"></i>
+                </button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Edit" onClick={onEdit}>
+                  <i className="bi bi-pencil"></i>
+                </button>
+              </span>
+            )}
+          </div>
+          <p className="text-muted small">{activity.sport_label} · {formatDateTime(activity.started_at)}</p>
+          <div className="row g-3">
+            {stats.map((s) => (
+              <Stat key={s.label} label={s.label} value={s.value} />
+            ))}
+          </div>
+          {activity.notes && <p className="mt-3 mb-0">{activity.notes}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyDoneCard() {
+  return (
+    <div className="col-12 col-md-6">
+      <div className="card h-100 border-secondary border-opacity-50">
+        <div className="card-body text-muted">
+          <h6 className="text-uppercase small">Done</h6>
+          <p className="mb-0">
+            Nothing done yet for this session. To complete it, add or edit a completed activity and
+            select this session in "Planned session accomplished".
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Badges d'état au-dessus de la fiche (terminée, prévue, partagée, proposée…)
+function ReviewHeader({ planned, done }: Readonly<{ planned: Activity | null; done: Activity | null }>) {
+  return (
+    <div className="d-flex align-items-center mb-3">
+      <h4 className="mb-0 me-3">{sessionTitle(planned, done)}</h4>
+      {planned !== null && done !== null && (
+        <span className="badge bg-success"><i className="bi bi-check-circle-fill me-1"></i>Completed</span>
+      )}
+      {planned !== null && done === null && (
+        <span className={`badge ${plannedStateStyle[getPlannedState(planned)].badge}`}>
+          {plannedStateStyle[getPlannedState(planned)].label}
+        </span>
+      )}
+      {planned === null && done !== null && <span className="badge bg-secondary">Not planned</span>}
+      {planned?.proposed_by && <span className="badge badge-mist ms-2">Proposed by {planned.proposed_by}</span>}
+      {(done?.shared_by ?? planned?.shared_by) && (
+        <span className="badge bg-secondary ms-2">
+          <i className="bi bi-share me-1"></i>Shared by {done?.shared_by ?? planned?.shared_by}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Comparaison prévu / réalisé : verdict global + barre par unité comparable
+function VerdictCard({ rows }: Readonly<{ rows: Row[] }>) {
+  if (rows.length === 0) return null;
+
+  const averageRatio = rows.reduce((sum, r) => sum + r.done / r.planned, 0) / rows.length;
+  const overall = getVerdict(averageRatio);
+
+  return (
+    <div className="card shadow-sm mb-4">
+      <div className="card-body">
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h6 className="text-muted text-uppercase small mb-0">Planned vs done</h6>
+          <span className={`badge ${overall.badge}`}>
+            {overall.label} ({Math.round(averageRatio * 100)}%)
+          </span>
+        </div>
+        {rows.map((r) => {
+          const ratio = r.done / r.planned;
+          const verdict = getVerdict(ratio);
+          return (
+            <div key={r.label} className="mb-3">
+              <div className="d-flex justify-content-between small">
+                <span className="fw-semibold">{r.label}</span>
+                <span>
+                  {r.done} / {r.planned} {r.unit} ({Math.round(ratio * 100)}%)
+                </span>
+              </div>
+              <div className="progress" style={{ height: 10 }}>
+                <div
+                  className={`progress-bar ${verdict.bar}`}
+                  style={{ width: `${Math.min(ratio, 1) * 100}%` }}
+                ></div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function ActivityReview({ id, onBack, onSessionExpired }: Readonly<ActivityReviewProps>) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,166 +213,51 @@ export default function ActivityReview({ id, onBack, onSessionExpired }: Activit
   if (!review) return null;
 
   const { planned, done } = review;
-
   const isOwner = review.is_owner !== false;
-
-
-  const rows: Row[] = [];
-  if (planned && done) {
-    rows.push({ label: "Duration", unit: "min", planned: planned.duration_minutes, done: done.duration_minutes });
-    if (planned.distance_km !== null && done.distance_km !== null && planned.distance_km > 0) {
-      rows.push({ label: "Distance", unit: "km", planned: planned.distance_km, done: done.distance_km });
-    }
-  }
-  const averageRatio = rows.length > 0 ? rows.reduce((sum, r) => sum + r.done / r.planned, 0) / rows.length : null;
-  const overall = averageRatio !== null ? getVerdict(averageRatio) : null;
-
-  const title = done?.title || planned?.title || done?.sport_label || planned?.sport_label;
+  const rows = buildRows(planned, done);
 
   return (
     <div style={{ maxWidth: 900 }}>
       <button type="button" className="btn btn-link px-0 mb-2" onClick={onBack}>
-        <i className="bi bi-arrow-left me-1"></i>
-        Back
+        <i className="bi bi-arrow-left me-1"></i>Back
       </button>
 
-      <div className="d-flex align-items-center mb-3">
-        <h4 className="mb-0 me-3">{title}</h4>
-        {planned && done && <span className="badge bg-success"><i className="bi bi-check-circle-fill me-1"></i>Completed</span>}
-        {planned && !done && (
-          <span className={`badge ${plannedStateStyle[getPlannedState(planned)].badge}`}>
-            {plannedStateStyle[getPlannedState(planned)].label}
-          </span>
-        )}
-        {!planned && done && <span className="badge bg-secondary">Not planned</span>}
-        {planned?.proposed_by && <span className="badge badge-mist ms-2">Proposed by {planned.proposed_by}</span>}
-        {(done?.shared_by ?? planned?.shared_by) && (
-          <span className="badge bg-secondary ms-2">
-            <i className="bi bi-share me-1"></i>
-            Shared by {done?.shared_by ?? planned?.shared_by}
-          </span>
-        )}
-      </div>
+      <ReviewHeader planned={planned} done={done} />
       {!isOwner && (
         <p className="text-muted">
-          <i className="bi bi-person me-1"></i>
-          Session of <strong>{(done ?? planned)?.owner}</strong> (read only)
+          <i className="bi bi-person me-1"></i>Session of <strong>{(done ?? planned)?.owner}</strong> (read only)
         </p>
       )}
 
-      {planned && done && planned.sport_type !== done.sport_type && (
+      {planned !== null && done !== null && planned.sport_type !== done.sport_type && (
         <div className="alert alert-warning">
           Different sport: {planned.sport_label} was planned, {done.sport_label} was done.
         </div>
       )}
 
-      {rows.length > 0 && overall && averageRatio !== null && (
-        <div className="card shadow-sm mb-4">
-          <div className="card-body">
-            <div className="d-flex align-items-center justify-content-between mb-3">
-              <h6 className="text-muted text-uppercase small mb-0">Planned vs done</h6>
-              <span className={`badge ${overall.badge}`}>
-                {overall.label} ({Math.round(averageRatio * 100)}%)
-              </span>
-            </div>
-            {rows.map((r) => {
-              const ratio = r.done / r.planned;
-              const verdict = getVerdict(ratio);
-              return (
-                <div key={r.label} className="mb-3">
-                  <div className="d-flex justify-content-between small">
-                    <span className="fw-semibold">{r.label}</span>
-                    <span>
-                      {r.done} / {r.planned} {r.unit} ({Math.round(ratio * 100)}%)
-                    </span>
-                  </div>
-                  <div className="progress" style={{ height: 10 }}>
-                    <div
-                      className={`progress-bar ${verdict.bar}`}
-                      style={{ width: `${Math.min(ratio, 1) * 100}%` }}
-                    ></div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <VerdictCard rows={rows} />
 
       <div className="row g-3">
-
         {planned && (
-          <div className="col-12 col-md-6">
-            <div className="card h-100 shadow-sm border-primary">
-              <div className="card-body">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h6 className="text-muted text-uppercase small mb-0"><i className="bi bi-clipboard-check me-2"></i>Planned</h6>
-                  {isOwner && (
-                    <span>
-                      <button type="button" className="btn btn-sm btn-outline-secondary me-1" aria-label="Share" onClick={() => setSharing(planned)}>
-                        <i className="bi bi-share"></i>
-                      </button>
-                      <button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Edit" onClick={() => setEditing(planned)}>
-                        <i className="bi bi-pencil"></i>
-                      </button>
-                    </span>
-                  )}
-                </div>
-                <p className="text-muted small">{planned.sport_label} · {formatDateTime(planned.started_at)}</p>
-                <div className="row g-3">
-                  <Stat label="Duration" value={`${planned.duration_minutes} min`} />
-                  <Stat label="Distance" value={planned.distance_km !== null ? `${planned.distance_km} km` : null} />
-                </div>
-                {planned.notes && <p className="mt-3 mb-0">{planned.notes}</p>}
-              </div>
-            </div>
-          </div>
+          <SessionCard
+            kind="planned"
+            activity={planned}
+            isOwner={isOwner}
+            onShare={() => setSharing(planned)}
+            onEdit={() => setEditing(planned)}
+          />
         )}
 
-
         {done ? (
-          <div className="col-12 col-md-6">
-            <div className="card h-100 shadow-sm border-success">
-              <div className="card-body">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h6 className="text-muted text-uppercase small mb-0"><i className="bi bi-lightning-charge me-2"></i>Done</h6>
-                  {isOwner && (
-                    <span>
-                      <button type="button" className="btn btn-sm btn-outline-secondary me-1" aria-label="Share" onClick={() => setSharing(done)}>
-                        <i className="bi bi-share"></i>
-                      </button>
-                      <button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Edit" onClick={() => setEditing(done)}>
-                        <i className="bi bi-pencil"></i>
-                      </button>
-                    </span>
-                  )}
-                </div>
-                <p className="text-muted small">{done.sport_label} · {formatDateTime(done.started_at)}</p>
-                <div className="row g-3">
-                  <Stat label="Duration" value={`${done.duration_minutes} min`} />
-                  <Stat label="Distance" value={done.distance_km !== null ? `${done.distance_km} km` : null} />
-                  <Stat label="Avg heart rate" value={done.avg_heart_rate !== null ? `${done.avg_heart_rate} bpm` : null} />
-                  <Stat label="Max heart rate" value={done.max_heart_rate !== null ? `${done.max_heart_rate} bpm` : null} />
-                  <Stat label="Calories" value={done.calories !== null ? `${done.calories} kcal` : null} />
-                  <Stat label="Elevation" value={done.elevation_gain_m !== null ? `${done.elevation_gain_m} m` : null} />
-                  <Stat label="Perceived effort" value={done.perceived_effort !== null ? `${done.perceived_effort} / 10` : null} />
-                </div>
-                {done.notes && <p className="mt-3 mb-0">{done.notes}</p>}
-              </div>
-            </div>
-          </div>
+          <SessionCard
+            kind="done"
+            activity={done}
+            isOwner={isOwner}
+            onShare={() => setSharing(done)}
+            onEdit={() => setEditing(done)}
+          />
         ) : (
-          <div className="col-12 col-md-6">
-            <div className="card h-100 border-secondary border-opacity-50">
-              <div className="card-body text-muted">
-                <h6 className="text-uppercase small">Done</h6>
-                <p className="mb-0">
-                  Nothing done yet for this session. To complete it, add or edit a completed activity and
-                  select this session in "Planned session accomplished".
-                </p>
-              </div>
-            </div>
-          </div>
+          <EmptyDoneCard />
         )}
       </div>
 

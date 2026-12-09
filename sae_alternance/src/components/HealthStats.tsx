@@ -10,6 +10,9 @@ import {
     estimateVo2maxFromRun,
     loadBand,
     trainingZones,
+    type BmiCategory,
+    type LoadBand,
+    type TrainingZone,
 } from "../utils/health";
 
 interface HealthStatsProps {
@@ -26,12 +29,16 @@ interface HealthStatsProps {
 // ne reflète pas la capacité aérobie)
 const VO2MIN_RUN_MIN_KM = 3;
 
-// Carte "Health stats" de la page profil. Profil (IMC, âge, zones) recalculé en
-// direct à chaque frappe dans le formulaire ; stats cardio (âge cardio, VO2max
-// VDOT, charge cardiaque) issues des séances enregistrées. Aucun calcul backend.
-// Chaque tuile porte une infobulle CSS (.tip) : mode de calcul quand la valeur
-// existe, comment la débloquer sinon — les notes ne polluent pas la carte.
-export default function HealthStats({ values, activities, now }: HealthStatsProps) {
+interface ProfileStats {
+    age: number | null;
+    maxHeartRate: number | null;
+    bmi: number | null;
+    bmiInfo: BmiCategory | null;
+    zones: TrainingZone[] | null;
+}
+
+// Stats dérivées des champs du profil (âge, IMC, FC max théorique, zones)
+function profileStats(values: SportProfileValues): ProfileStats {
     const age = calcAge(values.birth_date);
     const maxHeartRate = age !== null ? calcMaxHeartRate(age) : null;
     const bmi =
@@ -40,17 +47,28 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
             : null;
     const bmiInfo = bmi !== null ? bmiCategory(bmi) : null;
     const zones = maxHeartRate !== null ? trainingZones(maxHeartRate) : null;
+    return { age, maxHeartRate, bmi, bmiInfo, zones };
+}
 
-    // FC observées sur les séances passées
+interface CardioStats {
+    bestMaxHr: number | null;
+    cardioAgeValue: number | null;
+    referenceMaxHr: number | null;
+    charge: number | null;
+    band: LoadBand | null;
+}
+
+// Stats cardio issues des séances : meilleure FC max observée (âge cardio) et
+// charge cardiaque (FC moy. des 30 derniers jours — sinon tout l'historique —
+// en % de la FC max de référence : la théorique pour rester cohérent avec les
+// zones, à défaut la meilleure observée).
+function cardioStats(activities: Activity[], now: number | null, maxHeartRate: number | null): CardioStats {
     const observedMaxHrs = activities
         .map((a) => a.max_heart_rate)
         .filter((hr): hr is number => hr !== null);
     const bestMaxHr = observedMaxHrs.length > 0 ? Math.max(...observedMaxHrs) : null;
     const cardioAgeValue = bestMaxHr !== null ? cardioAge(bestMaxHr) : null;
 
-    // Charge cardiaque : FC moy. des 30 derniers jours (sinon tout l'historique),
-    // en % de la FC max de référence — la théorique pour rester cohérent avec les
-    // zones, à défaut la meilleure observée.
     const monthAgo = now !== null ? now - 30 * 24 * 3600 * 1000 : null;
     const recent =
         monthAgo !== null
@@ -65,7 +83,11 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
         now !== null && referenceMaxHr !== null ? cardiacLoad(avgHrs, referenceMaxHr) : null;
     const band = charge !== null ? loadBand(charge) : null;
 
-    // VO2max : meilleure estimation VDOT parmi les courses assez longues enregistrées
+    return { bestMaxHr, cardioAgeValue, referenceMaxHr, charge, band };
+}
+
+// VO2max : meilleure estimation VDOT parmi les courses assez longues enregistrées
+function bestRunVo2max(activities: Activity[]): number | null {
     const runVo2maxes = activities
         .filter(
             (a) =>
@@ -75,7 +97,23 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
         )
         .map((a) => estimateVo2maxFromRun(a.distance_km as number, a.duration_minutes))
         .filter((v): v is number => v !== null);
-    const vo2max = runVo2maxes.length > 0 ? Math.max(...runVo2maxes) : null;
+    return runVo2maxes.length > 0 ? Math.max(...runVo2maxes) : null;
+}
+
+// FC max de référence utilisée pour la charge : théorique ou meilleure observée
+function hrSourceKind(maxHeartRate: number | null): string {
+    return maxHeartRate !== null ? "theoretical" : "recorded";
+}
+
+// Carte "Health stats" de la page profil. Profil (IMC, âge, zones) recalculé en
+// direct à chaque frappe dans le formulaire ; stats cardio (âge cardio, VO2max
+// VDOT, charge cardiaque) issues des séances enregistrées. Aucun calcul backend.
+// Chaque tuile porte une infobulle CSS (.tip) : mode de calcul quand la valeur
+// existe, comment la débloquer sinon — les notes ne polluent pas la carte.
+export default function HealthStats({ values, activities, now }: Readonly<HealthStatsProps>) {
+    const { age, maxHeartRate, bmi, bmiInfo, zones } = profileStats(values);
+    const { bestMaxHr, cardioAgeValue, referenceMaxHr, charge, band } = cardioStats(activities, now, maxHeartRate);
+    const vo2max = bestRunVo2max(activities);
 
     const hasProfileData = age !== null || bmi !== null;
     const hasHrData = charge !== null || cardioAgeValue !== null;
@@ -98,9 +136,7 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
     const zonesTip = "Bands in % of max HR (208 − 0.7 × age).";
     const chargeTip =
         charge !== null
-            ? `Avg HR of your last 30 days of sessions, in % of max HR (${
-                  maxHeartRate !== null ? "theoretical" : "recorded"
-              }: ${referenceMaxHr} bpm).`
+            ? `Avg HR of your last 30 days of sessions, in % of max HR (${hrSourceKind(maxHeartRate)}: ${referenceMaxHr} bpm).`
             : "Record sessions with heart rate data.";
 
     return (
@@ -120,25 +156,17 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
                         {/* Rangée 1 : âge, IMC, âge cardio */}
                         <div className="row g-3 text-center">
                             <div className="col-4">
-                                <div
-                                    className="border rounded p-3 h-100 tip"
-                                    data-tip={ageTip}
-                                    tabIndex={0}
-                                >
+                                <div className="border rounded p-3 h-100 tip" data-tip={ageTip}>
                                     <div className="small text-muted">Age</div>
-                                    <div className="fs-4 fw-bold">{age !== null ? age : "—"}</div>
+                                    <div className="fs-4 fw-bold">{age ?? "—"}</div>
                                 </div>
                             </div>
 
                             {/* IMC + catégorie OMS */}
                             <div className="col-4">
-                                <div
-                                    className="border rounded p-3 h-100 tip"
-                                    data-tip={bmiTip}
-                                    tabIndex={0}
-                                >
+                                <div className="border rounded p-3 h-100 tip" data-tip={bmiTip}>
                                     <div className="small text-muted">BMI</div>
-                                    <div className="fs-4 fw-bold">{bmi !== null ? bmi : "—"}</div>
+                                    <div className="fs-4 fw-bold">{bmi ?? "—"}</div>
                                     {bmiInfo && (
                                         <span className={`badge ${bmiInfo.badgeClass}`}>
                                             {bmiInfo.label}
@@ -149,26 +177,16 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
 
                             {/* Âge cardio (Tanaka inversé sur la meilleure FC max observée) */}
                             <div className="col-4">
-                                <div
-                                    className="border rounded p-3 h-100 tip"
-                                    data-tip={cardioAgeTip}
-                                    tabIndex={0}
-                                >
+                                <div className="border rounded p-3 h-100 tip" data-tip={cardioAgeTip}>
                                     <div className="small text-muted">Cardio age</div>
-                                    <div className="fs-4 fw-bold">
-                                        {cardioAgeValue !== null ? cardioAgeValue : "—"}
-                                    </div>
+                                    <div className="fs-4 fw-bold">{cardioAgeValue ?? "—"}</div>
                                 </div>
                             </div>
                         </div>
 
                         {zones && (
                             <>
-                                <h6
-                                    className="mt-4 mb-2 tip d-inline-block"
-                                    data-tip={zonesTip}
-                                    tabIndex={0}
-                                >
+                                <h6 className="mt-4 mb-2 tip d-inline-block" data-tip={zonesTip}>
                                     Training zones
                                 </h6>
                                 <div className="table-responsive">
@@ -193,40 +211,25 @@ export default function HealthStats({ values, activities, now }: HealthStatsProp
                         <div className="row g-3 mt-3">
                             {/* VO2max estimé (VDOT, meilleure course enregistrée) */}
                             <div className="col-4">
-                                <div
-                                    className="border rounded p-3 h-100 text-center tip"
-                                    data-tip={vo2maxTip}
-                                    tabIndex={0}
-                                >
+                                <div className="border rounded p-3 h-100 text-center tip" data-tip={vo2maxTip}>
                                     <div className="small text-muted">VO2max</div>
-                                    <div className="fs-4 fw-bold">{vo2max !== null ? vo2max : "—"}</div>
+                                    <div className="fs-4 fw-bold">{vo2max ?? "—"}</div>
                                     <div className="small text-muted">mL/kg/min</div>
                                 </div>
                             </div>
 
                             <div className="col-8">
-                                <div
-                                    className="border rounded p-3 h-100 tip"
-                                    data-tip={chargeTip}
-                                    tabIndex={0}
-                                >
+                                <div className="border rounded p-3 h-100 tip" data-tip={chargeTip}>
                                     <div className="small text-muted">Cardiac load</div>
                                     {charge !== null && band ? (
                                         <>
                                             <div className="d-flex align-items-center gap-2 mt-1">
-                                                <div
-                                                    className="progress flex-grow-1"
-                                                    role="progressbar"
+                                                <progress
+                                                    className={`health-progress flex-grow-1 ${band.barClass}`}
                                                     aria-label="Cardiac load"
-                                                    aria-valuenow={charge}
-                                                    aria-valuemin={0}
-                                                    aria-valuemax={100}
-                                                >
-                                                    <div
-                                                        className={`progress-bar ${band.barClass}`}
-                                                        style={{ width: `${Math.min(charge, 100)}%` }}
-                                                    ></div>
-                                                </div>
+                                                    value={Math.min(charge, 100)}
+                                                    max={100}
+                                                />
                                                 <div className="fs-5 fw-bold">{charge} %</div>
                                             </div>
                                             <div className="small mt-2">

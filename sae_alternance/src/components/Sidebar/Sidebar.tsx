@@ -14,7 +14,7 @@ interface SidebarProps {
 const WIDTH_OPEN = 230;
 const WIDTH_CLOSED = 70;
 //main functions=> defines sidebar component
-export default function Sidebar({ active, onSelect, isCoach }: SidebarProps) {
+export default function Sidebar({ active, onSelect, isCoach }: Readonly<SidebarProps>) {
 
     const [isCollapsed, setIsCollapsed] = useState(false);
     //charging sidebar items ref:menuData.ts

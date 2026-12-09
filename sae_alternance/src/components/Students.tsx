@@ -11,7 +11,7 @@ interface StudentsProps {
 }
 
 // Liste des activités d'un élève (vue du coach)
-function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: StudentsProps & { student: Student; onBack: () => void }) {
+function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Readonly<StudentsProps & { student: Student; onBack: () => void }>) {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -40,15 +40,13 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
   return (
     <div style={{ maxWidth: 820 }}>
       <button type="button" className="btn btn-link px-0 mb-2" onClick={onBack}>
-        <i className="bi bi-arrow-left me-1"></i>
-        All students
+        <i className="bi bi-arrow-left me-1"></i>All students
       </button>
 
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h4 className="mb-0">{student.username}</h4>
         <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
-          <i className="bi bi-plus-lg me-1"></i>
-          Propose an activity
+          <i className="bi bi-plus-lg me-1"></i>Propose an activity
         </button>
       </div>
 
@@ -94,7 +92,7 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
 }
 
 // Page "My students" : la liste des élèves, puis le détail de l'un d'eux
-export default function Students({ onSessionExpired, onOpenReview }: StudentsProps) {
+export default function Students({ onSessionExpired, onOpenReview }: Readonly<StudentsProps>) {
   const [students, setStudents] = useState<Student[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,7 +125,7 @@ export default function Students({ onSessionExpired, onOpenReview }: StudentsPro
       <div className="row g-3">
         {students.map((s) => (
           <div key={s.id} className="col-12 col-md-6">
-            <div className="card h-100 shadow-sm" role="button" onClick={() => setSelected(s)}>
+            <button type="button" className="card h-100 shadow-sm w-100 text-start" onClick={() => setSelected(s)}>
               <div className="card-body">
                 <h5 className="card-title">
                   <i className="bi bi-person-circle me-2"></i>
@@ -141,7 +139,7 @@ export default function Students({ onSessionExpired, onOpenReview }: StudentsPro
                 </p>
                 <p className="mb-0 small text-muted">{s.upcoming_planned} upcoming planned session(s)</p>
               </div>
-            </div>
+            </button>
           </div>
         ))}
       </div>

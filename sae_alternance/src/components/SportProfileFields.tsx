@@ -3,7 +3,7 @@ import type { SportProfileValues } from "../utils/profile";
 interface SportProfileFieldsProps {
     values: SportProfileValues;
     errors: Record<string, string>;
-    onChange: (field: keyof SportProfileValues, value: string | number | "") => void;
+    onChange: (field: keyof SportProfileValues, value: string | number) => void;
     // Préfixe des id/htmlFor : permet d'utiliser le composant deux fois sur une même page (register + profil)
     idPrefix?: string;
     // Sous-ensemble de champs à afficher (défaut : les 4). L'inscription en 2 étapes
@@ -14,7 +14,7 @@ interface SportProfileFieldsProps {
 }
 
 // Bloc de champs profil partagé entre Register et Profile (taille, poids, sport, date de naissance)
-export default function SportProfileFields({ values, errors, onChange, idPrefix = "profile", fields, optionalFields = [] }: SportProfileFieldsProps) {
+export default function SportProfileFields({ values, errors, onChange, idPrefix = "profile", fields, optionalFields = [] }: Readonly<SportProfileFieldsProps>) {
     const id = (name: string) => `${idPrefix}_${name}`;
     const show = (name: keyof SportProfileValues) => !fields || fields.includes(name);
     const label = (name: keyof SportProfileValues, text: string) =>

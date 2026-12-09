@@ -15,7 +15,7 @@ interface DayPanelProps {
   onSessionExpired: () => void;
 }
 
-export default function DayPanel({ dateKey, events, notes, onOpenReview, onChanged, onClose, onSessionExpired }: DayPanelProps) {
+export default function DayPanel({ dateKey, events, notes, onOpenReview, onChanged, onClose, onSessionExpired }: Readonly<DayPanelProps>) {
   const [newText, setNewText] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
@@ -100,7 +100,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
                     />
                     <div className="d-flex justify-content-end align-items-center">
                       <button type="button" className="btn btn-sm btn-light me-1" onClick={() => setEditingId(null)}>Cancel</button>
-                      <button type="button" className="btn btn-sm btn-dark" onClick={() => handleSaveEdit(n.id)}>Save</button>
+                      <button type="button" className="btn btn-sm btn-dark" onClick={() => { void handleSaveEdit(n.id); }}>Save</button>
                     </div>
                   </>
                 ) : (
@@ -119,7 +119,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
                         type="button"
                         className="btn btn-sm btn-link text-dark p-0"
                         aria-label="Delete note"
-                        onClick={() => run(() => deleteNote(n.id))}
+                        onClick={() => { void run(() => deleteNote(n.id)); }}
                       >
                         <i className="bi bi-trash"></i>
                       </button>
@@ -139,9 +139,8 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
                 onChange={(e) => setNewText(e.target.value)}
               />
               <div className="d-flex justify-content-end align-items-center">
-                <button type="button" className="btn btn-sm btn-dark" onClick={handleAdd} disabled={newText.trim() === ""}>
-                  <i className="bi bi-plus-lg me-1"></i>
-                  Add
+                <button type="button" className="btn btn-sm btn-dark" onClick={() => { void handleAdd(); }} disabled={newText.trim() === ""}>
+                  <i className="bi bi-plus-lg me-1"></i>Add
                 </button>
               </div>
             </div>

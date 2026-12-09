@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SyntheticEvent } from "react";
 import { createMeal, updateMeal } from "../services/Api";
 import type { Meal, MealInput, MealType } from "../services/Api";
 import { mealTypes } from "../utils/nutrition";
@@ -16,7 +16,7 @@ interface MealFormProps {
 const numberOrNull = (value: string): number | null => (value.trim() === "" ? null : Number(value));
 const asText = (value: number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
 
-export default function MealForm({ meal, defaultDate, onSaved, onCancel, onSessionExpired }: MealFormProps) {
+export default function MealForm({ meal, defaultDate, onSaved, onCancel, onSessionExpired }: Readonly<MealFormProps>) {
   const [date, setDate] = useState(meal?.date ?? defaultDate);
   const [type, setType] = useState<MealType>(meal?.meal_type ?? "lunch");
   const [name, setName] = useState(meal?.name ?? "");
@@ -28,7 +28,7 @@ export default function MealForm({ meal, defaultDate, onSaved, onCancel, onSessi
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsSaving(true);
@@ -70,12 +70,12 @@ export default function MealForm({ meal, defaultDate, onSaved, onCancel, onSessi
 
             <div className="row g-3 mb-3">
               <div className="col-6">
-                <label className="form-label">Date</label>
-                <input type="date" required className="form-control" value={date} onChange={(e) => setDate(e.target.value)} />
+                <label htmlFor="meal-date" className="form-label">Date</label>
+                <input id="meal-date" type="date" required className="form-control" value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
               <div className="col-6">
-                <label className="form-label">Meal</label>
-                <select className="form-select" value={type} onChange={(e) => setType(e.target.value as MealType)}>
+                <label htmlFor="meal-type" className="form-label">Meal</label>
+                <select id="meal-type" className="form-select" value={type} onChange={(e) => setType(e.target.value as MealType)}>
                   {mealTypes.map((t) => (
                     <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
@@ -84,32 +84,32 @@ export default function MealForm({ meal, defaultDate, onSaved, onCancel, onSessi
             </div>
 
             <div className="mb-3">
-              <label className="form-label">Name</label>
-              <input className="form-control" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+              <label htmlFor="meal-name" className="form-label">Name</label>
+              <input id="meal-name" className="form-control" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
 
             <div className="row g-3 mb-3">
               <div className="col-6 col-md-3">
-                <label className="form-label">Calories</label>
-                <input type="number" min={0} className="form-control" value={calories} onChange={(e) => setCalories(e.target.value)} />
+                <label htmlFor="meal-calories" className="form-label">Calories</label>
+                <input id="meal-calories" type="number" min={0} className="form-control" value={calories} onChange={(e) => setCalories(e.target.value)} />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">Protein (g)</label>
-                <input type="number" min={0} className="form-control" value={protein} onChange={(e) => setProtein(e.target.value)} />
+                <label htmlFor="meal-protein" className="form-label">Protein (g)</label>
+                <input id="meal-protein" type="number" min={0} className="form-control" value={protein} onChange={(e) => setProtein(e.target.value)} />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">Carbs (g)</label>
-                <input type="number" min={0} className="form-control" value={carbs} onChange={(e) => setCarbs(e.target.value)} />
+                <label htmlFor="meal-carbs" className="form-label">Carbs (g)</label>
+                <input id="meal-carbs" type="number" min={0} className="form-control" value={carbs} onChange={(e) => setCarbs(e.target.value)} />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">Fat (g)</label>
-                <input type="number" min={0} className="form-control" value={fat} onChange={(e) => setFat(e.target.value)} />
+                <label htmlFor="meal-fat" className="form-label">Fat (g)</label>
+                <input id="meal-fat" type="number" min={0} className="form-control" value={fat} onChange={(e) => setFat(e.target.value)} />
               </div>
             </div>
 
             <div className="mb-0">
-              <label className="form-label">Notes</label>
-              <textarea className="form-control" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <label htmlFor="meal-notes" className="form-label">Notes</label>
+              <textarea id="meal-notes" className="form-control" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
           </div>
 

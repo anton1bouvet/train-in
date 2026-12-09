@@ -29,7 +29,7 @@ const icons: Record<NotificationKind, string> = {
   event_cancelled: "bi-calendar-x",
 };
 
-export default function NotificationBell({ onNotificationClick, onSessionExpired }: NotificationBellProps) {
+export default function NotificationBell({ onNotificationClick, onSessionExpired }: Readonly<NotificationBellProps>) {
   const [data, setData] = useState<NotificationsData>({ unread: 0, items: [] });
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -89,7 +89,7 @@ export default function NotificationBell({ onNotificationClick, onSessionExpired
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [open]);
 
-  const handleClickItem = async (item: NotificationItem) => {
+  const handleClickItem = (item: NotificationItem) => {
     setOpen(false);
     if (!item.read) {
 
@@ -102,7 +102,7 @@ export default function NotificationBell({ onNotificationClick, onSessionExpired
     onNotificationClick(item);
   };
 
-  const handleMarkAllRead = async () => {
+  const handleMarkAllRead = () => {
     setData((d) => ({ unread: 0, items: d.items.map((n) => ({ ...n, read: true })) }));
     markNotificationsRead().catch(() => {});
   };

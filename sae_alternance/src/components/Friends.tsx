@@ -7,7 +7,7 @@ interface FriendsProps {
   onMessage: (userId: number) => void;
 }
 
-export default function Friends({ onSessionExpired, onMessage }: FriendsProps) {
+export default function Friends({ onSessionExpired, onMessage }: Readonly<FriendsProps>) {
   const [data, setData] = useState<FriendsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function Friends({ onSessionExpired, onMessage }: FriendsProps) {
   };
 
   const handleRemove = (item: FriendItem) => {
-    if (window.confirm(`Remove ${item.user.username} from your friends?`)) run(() => removeFriend(item.id));
+    if (window.confirm(`Remove ${item.user.username} from your friends?`)) void run(() => removeFriend(item.id));
   };
 
   return (
@@ -68,11 +68,10 @@ export default function Friends({ onSessionExpired, onMessage }: FriendsProps) {
               aria-label="Friend's username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
+              onKeyDown={(e) => { if (e.key === "Enter") void handleAdd(); }}
             />
-            <button type="button" className="btn btn-primary" disabled={username.trim() === ""} onClick={handleAdd}>
-              <i className="bi bi-person-plus me-1"></i>
-              Send request
+            <button type="button" className="btn btn-primary" disabled={username.trim() === ""} onClick={() => { void handleAdd(); }}>
+              <i className="bi bi-person-plus me-1"></i>Send request
             </button>
           </div>
         </div>
@@ -94,10 +93,10 @@ export default function Friends({ onSessionExpired, onMessage }: FriendsProps) {
                     {r.user.username}
                   </span>
                   <span>
-                    <button type="button" className="btn btn-sm btn-success me-2" onClick={() => run(() => acceptFriendRequest(r.id))}>
+                    <button type="button" className="btn btn-sm btn-success me-2" onClick={() => { void run(() => acceptFriendRequest(r.id)); }}>
                       Accept
                     </button>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => run(() => removeFriend(r.id))}>
+                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { void run(() => removeFriend(r.id)); }}>
                       Decline
                     </button>
                   </span>
@@ -124,8 +123,7 @@ export default function Friends({ onSessionExpired, onMessage }: FriendsProps) {
                     </span>
                     <span>
                       <button type="button" className="btn btn-sm btn-outline-primary me-2" onClick={() => onMessage(f.user.id)}>
-                        <i className="bi bi-chat-dots me-1"></i>
-                        Message
+                        <i className="bi bi-chat-dots me-1"></i>Message
                       </button>
                       <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleRemove(f)}>
                         Remove
@@ -151,7 +149,7 @@ export default function Friends({ onSessionExpired, onMessage }: FriendsProps) {
                     {r.user.username}
                     <span className="badge bg-secondary ms-2">Pending</span>
                   </span>
-                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => run(() => removeFriend(r.id))}>
+                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { void run(() => removeFriend(r.id)); }}>
                     Cancel
                   </button>
                 </li>

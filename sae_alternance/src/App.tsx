@@ -87,7 +87,7 @@ function numericParam(value: string | undefined): number | null {
 //opens the review page of an activity (shared by most pages)
 function useOpenReview(): (id: number) => void {
   const navigate = useNavigate();
-  return useCallback((id: number) => navigate(`/activities/${id}/review`), [navigate]);
+  return useCallback((id: number) => { void navigate(`/activities/${id}/review`); }, [navigate]);
 }
 
 //Called by every page when the API answers 401 without a usable refresh token
@@ -95,7 +95,7 @@ function useSessionExpired(): () => void {
   const navigate = useNavigate();
   return useCallback(() => {
     logout();
-    navigate("/login", { replace: true });
+    void navigate("/login", { replace: true });
   }, [navigate]);
 }
 
@@ -115,9 +115,9 @@ function DashboardRoute() {
   const onOpenReview = useOpenReview();
   return (
     <Dashboard
-      onNavigate={(page) => navigate(PAGE_TO_PATH[page] ?? "/")}
+      onNavigate={(page) => { void navigate(PAGE_TO_PATH[page] ?? "/"); }}
       onOpenReview={onOpenReview}
-      onOpenEvent={(id) => navigate(`/events/${id}`)}
+      onOpenEvent={(id) => { void navigate(`/events/${id}`); }}
       onSessionExpired={onSessionExpired}
     />
   );
@@ -145,7 +145,7 @@ function ActivityReviewRoute() {
     <ActivityReview
       key={id}
       id={id}
-      onBack={() => navigate(-1)}
+      onBack={() => { void navigate(-1); }}
       onSessionExpired={onSessionExpired}
     />
   );
@@ -184,7 +184,7 @@ function FriendsRoute() {
   return (
     <Friends
       onSessionExpired={onSessionExpired}
-      onMessage={(userId) => navigate(`/messages/${userId}`)}
+      onMessage={(userId) => { void navigate(`/messages/${userId}`); }}
     />
   );
 }
@@ -227,8 +227,8 @@ function LoginRoute() {
   const navigate = useNavigate();
   return (
     <Login
-      onSuccess={() => navigate("/", { replace: true })}
-      onSwitchToRegister={() => navigate("/register")}
+      onSuccess={() => { void navigate("/", { replace: true }); }}
+      onSwitchToRegister={() => { void navigate("/register"); }}
     />
   );
 }
@@ -237,8 +237,8 @@ function RegisterRoute() {
   const navigate = useNavigate();
   return (
     <Register
-      onSuccess={() => navigate("/", { replace: true })}
-      onSwitchToLogin={() => navigate("/login")}
+      onSuccess={() => { void navigate("/", { replace: true }); }}
+      onSwitchToLogin={() => { void navigate("/login"); }}
     />
   );
 }
@@ -259,9 +259,9 @@ function RequireAuth() {
 function PageLoader() {
   return (
     <div className="d-flex justify-content-center align-items-center vh-100">
-      <div className="spinner-border text-primary" role="status">
+      <output className="spinner-border text-primary">
         <span className="visually-hidden">Loading…</span>
-      </div>
+      </output>
     </div>
   );
 }
@@ -275,7 +275,7 @@ function Shell() {
   //deals with log-out
   const handleLogout = useCallback(() => {
     logout();
-    navigate("/login", { replace: true });
+    void navigate("/login", { replace: true });
   }, [navigate]);
 
   //React Hook => verifies if the logged-in user is a coach
@@ -293,13 +293,13 @@ function Shell() {
       switch (notification.kind) {
         case "friend_request":
         case "friend_accepted":
-          navigate("/friends");
+          void navigate("/friends");
           break;
         case "message":
-          navigate(`/messages/${notification.actor.id}`);
+          void navigate(`/messages/${notification.actor.id}`);
           break;
         case "coach_added":
-          navigate("/students");
+          void navigate("/students");
           break;
         case "event_invite":
         case "event_accepted":
@@ -308,11 +308,11 @@ function Shell() {
         case "event_review":
         case "event_updated":
         case "event_cancelled":
-          if (notification.event !== null) navigate(`/events/${notification.event}`);
-          else navigate("/events");
+          if (notification.event !== null) void navigate(`/events/${notification.event}`);
+          else void navigate("/events");
           break;
         default:
-          if (notification.activity !== null) navigate(`/activities/${notification.activity}/review`);
+          if (notification.activity !== null) void navigate(`/activities/${notification.activity}/review`);
       }
     },
     [navigate]
@@ -323,7 +323,7 @@ function Shell() {
       <div className="row">
         <Sidebar
           active={pageFromPathname(location.pathname)}
-          onSelect={(label) => navigate(PAGE_TO_PATH[label] ?? "/")}
+          onSelect={(label) => { void navigate(PAGE_TO_PATH[label] ?? "/"); }}
           isCoach={isCoach}
         />
         {/* min-width: 0: a flex item refuses to shrink below its content size by default,
@@ -335,7 +335,7 @@ function Shell() {
             onLogout={handleLogout}
             onNotificationClick={handleNotification}
             onSessionExpired={handleLogout}
-            onProfileClick={() => navigate("/profile")}
+            onProfileClick={() => { void navigate("/profile"); }}
           />
           <div className="p-4">
             <Outlet context={{ isCoach } satisfies ShellContext} />

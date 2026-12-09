@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { SyntheticEvent } from "react";
 import { createActivity, getFriends, getPlannedActivities, getShares, proposeActivity, shareActivity, updateActivity } from "../services/Api";
 import type { Activity, ActivityInput, ActivityStatus, FriendUser } from "../services/Api";
 import { formatDateTime, sportOptions, toDateTimeLocal } from "../utils/activity";
@@ -24,7 +24,7 @@ export default function ActivityForm({
   onSaved,
   onCancel,
   onSessionExpired,
-}: ActivityFormProps) {
+}: Readonly<ActivityFormProps>) {
 
   const [status, setStatus] = useState<ActivityStatus>(activity?.status ?? defaultStatus);
   const [sport, setSport] = useState(activity?.sport_type ?? "running");
@@ -73,7 +73,7 @@ export default function ActivityForm({
   const toggleInvited = (id: number) =>
     setInvited((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsSaving(true);
@@ -115,14 +115,16 @@ export default function ActivityForm({
     }
   };
 
+  let formTitle = "Add an activity";
+  if (activity !== undefined) formTitle = "Edit activity";
+  else if (studentId !== undefined) formTitle = "Propose an activity";
+
   return (
     <div className="modal d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}>
       <div className="modal-dialog modal-dialog-scrollable">
         <form className="modal-content" onSubmit={handleSubmit}>
           <div className="modal-header">
-            <h5 className="modal-title">
-              {activity ? "Edit activity" : studentId !== undefined ? "Propose an activity" : "Add an activity"}
-            </h5>
+            <h5 className="modal-title">{formTitle}</h5>
             <button type="button" className="btn-close" aria-label="Close" onClick={onCancel}></button>
           </div>
 
@@ -131,8 +133,8 @@ export default function ActivityForm({
 
             {studentId === undefined && (
               <div className="mb-3">
-                <label className="form-label">Type</label>
-                <select className="form-select" value={status} onChange={(e) => setStatus(e.target.value as ActivityStatus)}>
+                <label htmlFor="activity-status" className="form-label">Type</label>
+                <select id="activity-status" className="form-select" value={status} onChange={(e) => setStatus(e.target.value as ActivityStatus)}>
                   <option value="planned">Planned (to do)</option>
                   <option value="done">Completed (done)</option>
                 </select>
@@ -141,22 +143,23 @@ export default function ActivityForm({
 
             <div className="row g-3 mb-3">
               <div className="col-6">
-                <label className="form-label">Sport</label>
-                <select className="form-select" value={sport} onChange={(e) => setSport(e.target.value)}>
+                <label htmlFor="activity-sport" className="form-label">Sport</label>
+                <select id="activity-sport" className="form-select" value={sport} onChange={(e) => setSport(e.target.value)}>
                   {sportOptions.map((s) => (
                     <option key={s.value} value={s.value}>{s.label}</option>
                   ))}
                 </select>
               </div>
               <div className="col-6">
-                <label className="form-label">Title</label>
-                <input className="form-control" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} />
+                <label htmlFor="activity-title" className="form-label">Title</label>
+                <input id="activity-title" className="form-control" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} />
               </div>
             </div>
 
             <div className="mb-3">
-              <label className="form-label">Date and time</label>
+              <label htmlFor="activity-started-at" className="form-label">Date and time</label>
               <input
+                id="activity-started-at"
                 type="datetime-local"
                 className="form-control"
                 required
@@ -167,12 +170,12 @@ export default function ActivityForm({
 
             <div className="row g-3 mb-3">
               <div className="col-6">
-                <label className="form-label">Duration (min)</label>
-                <input type="number" min={1} required className="form-control" value={duration} onChange={(e) => setDuration(e.target.value)} />
+                <label htmlFor="activity-duration" className="form-label">Duration (min)</label>
+                <input id="activity-duration" type="number" min={1} required className="form-control" value={duration} onChange={(e) => setDuration(e.target.value)} />
               </div>
               <div className="col-6">
-                <label className="form-label">Distance (km)</label>
-                <input type="number" min={0} step="0.1" className="form-control" value={distance} onChange={(e) => setDistance(e.target.value)} />
+                <label htmlFor="activity-distance" className="form-label">Distance (km)</label>
+                <input id="activity-distance" type="number" min={0} step="0.1" className="form-control" value={distance} onChange={(e) => setDistance(e.target.value)} />
               </div>
             </div>
 
@@ -180,30 +183,30 @@ export default function ActivityForm({
               <>
                 <div className="row g-3 mb-3">
                   <div className="col-6">
-                    <label className="form-label">Avg heart rate (bpm)</label>
-                    <input type="number" min={0} className="form-control" value={avgHr} onChange={(e) => setAvgHr(e.target.value)} />
+                    <label htmlFor="activity-avg-hr" className="form-label">Avg heart rate (bpm)</label>
+                    <input id="activity-avg-hr" type="number" min={0} className="form-control" value={avgHr} onChange={(e) => setAvgHr(e.target.value)} />
                   </div>
                   <div className="col-6">
-                    <label className="form-label">Max heart rate (bpm)</label>
-                    <input type="number" min={0} className="form-control" value={maxHr} onChange={(e) => setMaxHr(e.target.value)} />
+                    <label htmlFor="activity-max-hr" className="form-label">Max heart rate (bpm)</label>
+                    <input id="activity-max-hr" type="number" min={0} className="form-control" value={maxHr} onChange={(e) => setMaxHr(e.target.value)} />
                   </div>
                   <div className="col-4">
-                    <label className="form-label">Calories</label>
-                    <input type="number" min={0} className="form-control" value={calories} onChange={(e) => setCalories(e.target.value)} />
+                    <label htmlFor="activity-calories" className="form-label">Calories</label>
+                    <input id="activity-calories" type="number" min={0} className="form-control" value={calories} onChange={(e) => setCalories(e.target.value)} />
                   </div>
                   <div className="col-4">
-                    <label className="form-label">Elevation (m)</label>
-                    <input type="number" min={0} className="form-control" value={elevation} onChange={(e) => setElevation(e.target.value)} />
+                    <label htmlFor="activity-elevation" className="form-label">Elevation (m)</label>
+                    <input id="activity-elevation" type="number" min={0} className="form-control" value={elevation} onChange={(e) => setElevation(e.target.value)} />
                   </div>
                   <div className="col-4">
-                    <label className="form-label">Effort (1-10)</label>
-                    <input type="number" min={1} max={10} className="form-control" value={effort} onChange={(e) => setEffort(e.target.value)} />
+                    <label htmlFor="activity-effort" className="form-label">Effort (1-10)</label>
+                    <input id="activity-effort" type="number" min={1} max={10} className="form-control" value={effort} onChange={(e) => setEffort(e.target.value)} />
                   </div>
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">Planned session accomplished</label>
-                  <select className="form-select" value={plannedId} onChange={(e) => setPlannedId(e.target.value)}>
+                  <label htmlFor="activity-planned" className="form-label">Planned session accomplished</label>
+                  <select id="activity-planned" className="form-select" value={plannedId} onChange={(e) => setPlannedId(e.target.value)}>
                     <option value="">None</option>
                     {plannedOptions.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -217,7 +220,7 @@ export default function ActivityForm({
 
             {studentId === undefined && friends.length > 0 && (
               <div className="mb-3">
-                <label className="form-label">Invite friends</label>
+                <div className="form-label">Invite friends</div>
                 <div className="border rounded p-2">
                   {friends.map((fr) => {
                     const has = alreadyShared.includes(fr.id);
@@ -244,8 +247,8 @@ export default function ActivityForm({
             )}
 
             <div className="mb-0">
-              <label className="form-label">Notes</label>
-              <textarea className="form-control" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <label htmlFor="activity-notes" className="form-label">Notes</label>
+              <textarea id="activity-notes" className="form-control" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
           </div>
 

@@ -12,7 +12,7 @@ interface CalendarProps {
 
 const MAX_ITEMS = 3;
 
-export default function Calendar({ onSessionExpired, onOpenReview }: CalendarProps) {
+export default function Calendar({ onSessionExpired, onOpenReview }: Readonly<CalendarProps>) {
   const [month, setMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -30,7 +30,7 @@ export default function Calendar({ onSessionExpired, onOpenReview }: CalendarPro
   const weeks = Math.ceil((offset + daysInMonth) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i));
   const startKey = dateKey(days[0]);
-  const endKey = dateKey(days[days.length - 1]);
+  const endKey = dateKey(days.at(-1)!);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,22 +110,28 @@ export default function Calendar({ onSessionExpired, onOpenReview }: CalendarPro
           return (
             <div
               key={key}
-              role="button"
               className={`border p-1 ${inMonth ? "" : "bg-body-tertiary text-muted"} ${key === todayKey ? "border-primary border-2" : ""}`}
               style={{ minHeight: 110, minWidth: 0 }}
-              onClick={() => setSelected(key)}
             >
-              <div className={`small fw-semibold mb-1 ${key === todayKey ? "text-primary" : ""}`}>{day.getDate()}</div>
+              <button
+                type="button"
+                className={`btn btn-sm p-0 border-0 small fw-semibold mb-1 ${inMonth ? "" : "text-muted"} ${key === todayKey ? "text-primary" : ""}`}
+                aria-label={`Open ${key}`}
+                onClick={() => setSelected(key)}
+              >
+                {day.getDate()}
+              </button>
 
               {shownEvents.map(({ activity, kind }) => (
-                <div
+                <button
+                  type="button"
                   key={activity.id}
-                  className={`badge ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
+                  className={`badge border-0 ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
                   title={activity.title || activity.sport_label}
-                  onClick={(e) => { e.stopPropagation(); onOpenReview(activity.id); }}
+                  onClick={() => onOpenReview(activity.id)}
                 >
                   {activity.title || activity.sport_label}
-                </div>
+                </button>
               ))}
 
               {shownNotes.map((n) => (

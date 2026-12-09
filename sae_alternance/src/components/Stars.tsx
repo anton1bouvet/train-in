@@ -1,5 +1,5 @@
 
-export default function Stars({ value }: { value: number }) {
+export default function Stars({ value }: Readonly<{ value: number }>) {
   return (
     <span className="stars-sand" aria-label={`${value} out of 5`}>
       {[1, 2, 3, 4, 5].map((i) => (

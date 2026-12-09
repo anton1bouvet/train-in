@@ -18,7 +18,7 @@ interface DashboardProps {
   onSessionExpired: () => void;
 }
 
-export default function Dashboard({ onNavigate, onOpenReview, onOpenEvent, onSessionExpired }: DashboardProps) {
+export default function Dashboard({ onNavigate, onOpenReview, onOpenEvent, onSessionExpired }: Readonly<DashboardProps>) {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);

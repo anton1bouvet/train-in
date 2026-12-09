@@ -7,7 +7,7 @@ interface TeamsProps {
   onSessionExpired: () => void;
 }
 
-export default function Teams({ onSessionExpired }: TeamsProps) {
+export default function Teams({ onSessionExpired }: Readonly<TeamsProps>) {
   const [teams, setTeams] = useState<Team[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,8 +44,7 @@ export default function Teams({ onSessionExpired }: TeamsProps) {
       <div className="d-flex justify-content-between align-items-center mb-3">
         <p className="text-muted mb-0">Private lists of friends, to invite everyone at once to an event.</p>
         <button type="button" className="btn btn-primary text-nowrap ms-3" onClick={() => setFormTarget("new")}>
-          <i className="bi bi-plus-lg me-1"></i>
-          New team
+          <i className="bi bi-plus-lg me-1"></i>New team
         </button>
       </div>
 
@@ -60,14 +59,13 @@ export default function Teams({ onSessionExpired }: TeamsProps) {
               <div className="card-body">
                 <div className="d-flex justify-content-between align-items-start mb-2">
                   <h5 className="card-title mb-0">
-                    <i className="bi bi-people-fill me-2"></i>
-                    {t.name}
+                    <i className="bi bi-people-fill me-2"></i>{t.name}
                   </h5>
                   <span className="text-nowrap ms-2">
                     <button type="button" className="btn btn-sm btn-outline-secondary me-1" aria-label="Edit" onClick={() => setFormTarget(t)}>
                       <i className="bi bi-pencil"></i>
                     </button>
-                    <button type="button" className="btn btn-sm btn-outline-danger" aria-label="Delete" onClick={() => handleDelete(t)}>
+                    <button type="button" className="btn btn-sm btn-outline-danger" aria-label="Delete" onClick={() => { void handleDelete(t); }}>
                       <i className="bi bi-trash"></i>
                     </button>
                   </span>

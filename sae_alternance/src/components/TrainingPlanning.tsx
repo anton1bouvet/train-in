@@ -10,7 +10,7 @@ interface TrainingPlanningProps {
   onOpenReview: (id: number) => void;
 }
 
-export default function TrainingPlanning({ onSessionExpired, onOpenReview }: TrainingPlanningProps) {
+export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Readonly<TrainingPlanningProps>) {
   const [planned, setPlanned] = useState<Activity[]>([]);
   const [done, setDone] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -60,21 +60,27 @@ export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Tra
       <li
         key={a.id}
         className={`list-group-item list-group-item-action d-flex align-items-center ${state === "completed" ? "bg-success-subtle" : ""}`}
-        role="button"
-        onClick={() => onOpenReview(a.id)}
       >
-        <i className={`bi ${style.icon} me-3 ms-1 fs-5`}></i>
-        <div className="flex-grow-1" style={{ minWidth: 0 }}>
-          <div className="fw-semibold">
-            {a.title || a.sport_label}
-            {a.shared_by && <span className="text-muted fw-normal"> · shared by {a.shared_by}</span>}
-          </div>
-          <small className="text-muted">
-            {a.sport_label} · {formatDateTime(a.started_at)} · Planned: {a.duration_minutes} min
-            {a.distance_km !== null && ` · ${a.distance_km} km`}
-            {doneActivity && ` · Done: ${doneActivity.duration_minutes} min`}
-          </small>
-        </div>
+        {/* Vrai bouton (accessibilité) : la ligne elle-même embarque les actions
+            Share/Edit/Delete, qui restent des boutons frères et non imbriqués */}
+        <button
+          type="button"
+          className="btn p-0 border-0 d-flex align-items-center flex-grow-1 text-start"
+          onClick={() => onOpenReview(a.id)}
+        >
+          <i className={`bi ${style.icon} me-3 ms-1 fs-5`}></i>
+          <span className="flex-grow-1" style={{ minWidth: 0 }}>
+            <span className="fw-semibold d-block">
+              {a.title || a.sport_label}
+              {a.shared_by && <span className="text-muted fw-normal"> · shared by {a.shared_by}</span>}
+            </span>
+            <small className="text-muted">
+              {a.sport_label} · {formatDateTime(a.started_at)} · Planned: {a.duration_minutes} min
+              {a.distance_km !== null && ` · ${a.distance_km} km`}
+              {doneActivity && ` · Done: ${doneActivity.duration_minutes} min`}
+            </small>
+          </span>
+        </button>
         <div className="d-flex align-items-center text-nowrap ms-2">
           <span className={`badge ${style.badge} me-2`}>{style.label}</span>
           <button
@@ -97,7 +103,7 @@ export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Tra
             type="button"
             className="btn btn-sm btn-outline-danger"
             aria-label="Delete"
-            onClick={(e) => { e.stopPropagation(); handleDelete(a); }}
+            onClick={(e) => { e.stopPropagation(); void handleDelete(a); }}
           >
             <i className="bi bi-trash"></i>
           </button>
@@ -123,8 +129,7 @@ export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Tra
     <div style={{ maxWidth: 760 }}>
       <div className="d-flex justify-content-end mb-3">
         <button type="button" className="btn btn-primary" onClick={() => setFormTarget("new")}>
-          <i className="bi bi-plus-lg me-1"></i>
-          Add activity
+          <i className="bi bi-plus-lg me-1"></i>Add activity
         </button>
       </div>
 

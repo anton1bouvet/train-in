@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { getFriends, getShares, shareActivity } from "../services/Api";
 import type { Activity, FriendUser } from "../services/Api";
 
@@ -9,7 +10,7 @@ interface ShareModalProps {
 }
 
 
-export default function ShareModal({ activity, onClose, onSessionExpired }: ShareModalProps) {
+export default function ShareModal({ activity, onClose, onSessionExpired }: Readonly<ShareModalProps>) {
   const [friends, setFriends] = useState<FriendUser[]>([]);
   const [alreadyShared, setAlreadyShared] = useState<number[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
@@ -48,6 +49,55 @@ export default function ShareModal({ activity, onClose, onSessionExpired }: Shar
     }
   };
 
+  let shareBody: ReactNode;
+  if (sentTo !== null) {
+    shareBody = (
+      <div className="alert alert-success mb-0">
+        Shared with <strong>{sentTo.join(", ")}</strong>. The activity now appears in their activities.
+      </div>
+    );
+  } else if (isLoading) {
+    shareBody = <p>Loading...</p>;
+  } else if (friends.length === 0) {
+    shareBody = <p className="text-muted mb-0">You have no friends yet. Add some in the Friends page first.</p>;
+  } else {
+    shareBody = (
+      <>
+        <p className="text-muted small">
+          Each friend gets their own copy of this activity (you can both edit your copy independently).
+        </p>
+        <ul className="list-group">
+          {friends.map((f) => {
+            const done = alreadyShared.includes(f.id);
+            return (
+              <li key={f.id} className="list-group-item">
+                <label className="d-flex align-items-center mb-0" style={{ cursor: done ? "default" : "pointer" }}>
+                  <input
+                    type="checkbox"
+                    className="form-check-input me-3 mt-0"
+                    aria-label={`Share with ${f.username}`}
+                    disabled={done}
+                    checked={done || selected.includes(f.id)}
+                    onChange={() => toggle(f.id)}
+                  />
+                  <i className="bi bi-person-circle me-2"></i>{f.username}
+                  {done && <span className="badge bg-success ms-auto">Already shared</span>}
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    );
+  }
+
+  let shareLabel = "Share";
+  if (isSending) {
+    shareLabel = "Sharing...";
+  } else if (selected.length > 0) {
+    shareLabel = `Share (${selected.length})`;
+  }
+
   return (
     <div className="modal d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}>
       <div className="modal-dialog modal-dialog-scrollable">
@@ -60,43 +110,7 @@ export default function ShareModal({ activity, onClose, onSessionExpired }: Shar
           <div className="modal-body">
             {error && <div className="alert alert-danger">{error}</div>}
 
-            {sentTo !== null ? (
-              <div className="alert alert-success mb-0">
-                Shared with <strong>{sentTo.join(", ")}</strong>. The activity now appears in their activities.
-              </div>
-            ) : isLoading ? (
-              <p>Loading...</p>
-            ) : friends.length === 0 ? (
-              <p className="text-muted mb-0">You have no friends yet. Add some in the Friends page first.</p>
-            ) : (
-              <>
-                <p className="text-muted small">
-                  Each friend gets their own copy of this activity (you can both edit your copy independently).
-                </p>
-                <ul className="list-group">
-                  {friends.map((f) => {
-                    const done = alreadyShared.includes(f.id);
-                    return (
-                      <li key={f.id} className="list-group-item">
-                        <label className="d-flex align-items-center mb-0" style={{ cursor: done ? "default" : "pointer" }}>
-                          <input
-                            type="checkbox"
-                            className="form-check-input me-3 mt-0"
-                            aria-label={`Share with ${f.username}`}
-                            disabled={done}
-                            checked={done || selected.includes(f.id)}
-                            onChange={() => toggle(f.id)}
-                          />
-                          <i className="bi bi-person-circle me-2"></i>
-                          {f.username}
-                          {done && <span className="badge bg-success ms-auto">Already shared</span>}
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
+            {shareBody}
           </div>
 
           <div className="modal-footer">
@@ -107,9 +121,9 @@ export default function ShareModal({ activity, onClose, onSessionExpired }: Shar
                 <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={isSending}>
                   Cancel
                 </button>
-                <button type="button" className="btn btn-primary" onClick={handleShare} disabled={selected.length === 0 || isSending}>
+                <button type="button" className="btn btn-primary" onClick={() => { void handleShare(); }} disabled={selected.length === 0 || isSending}>
                   <i className="bi bi-share me-1"></i>
-                  {isSending ? "Sharing..." : `Share${selected.length > 0 ? ` (${selected.length})` : ""}`}
+                  {shareLabel}
                 </button>
               </>
             )}
