@@ -1,5 +1,5 @@
 """
-serializers.py: traductor between our db and React(our front)
+serializers.py: translator between our db and React(our front)
 
 2 actions:
     Input: JSON from React => validation => python object
@@ -20,13 +20,16 @@ Validation rules are described in this file: If one rule is not respected => err
 
 
 from datetime import timedelta
-
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 from rest_framework import serializers
 
-from .models import Activity, ActivityComment, ActivityStatus, CommentKind, Meal, Note
+from .models import Activity, ActivityComment, ActivityStatus, CommentKind, Meal, Note, Profile
 
-#personalized field => translating timedelta to minutes
 class DurationMinutesField(serializers.Field):
 
     def to_representation(self, value):
@@ -59,12 +62,11 @@ class ActivitySerializer(serializers.ModelSerializer):
         allow_null=True, required=False, min_value=0,
     )
     planned_activity = UserPlannedActivityField(allow_null=True, required=False)
-    owner = serializers.CharField(source="user.username", read_only=True)  # propriétaire de la séance
+    owner = serializers.CharField(source="user.username", read_only=True)
     proposed_by = serializers.CharField(source="proposed_by.username", read_only=True, allow_null=True)
     shared_by = serializers.CharField(source="shared_by.username", read_only=True, allow_null=True)
     completed_by = serializers.SerializerMethodField()
 
-    #indicates to Django which model we are working from and which fields do we want to expose in our API
     class Meta:
         model = Activity
         fields = [
@@ -92,14 +94,13 @@ class ActivitySerializer(serializers.ModelSerializer):
             "perceived_effort": {"min_value": 1, "max_value": 10},
         }
 
-#==============validation and regle "metier" ===========================
-    #returns id of the completed seance linked to the planned activity
+#============== validation and business rules ===========================
     def get_completed_by(self, activity):
         try:
             return activity.completed_by.id
         except ObjectDoesNotExist:
-            return None #if not completed
-    #check coherence
+            return None
+
     def validate(self, attrs):
         status = attrs.get("status", getattr(self.instance, "status", ActivityStatus.DONE))
         planned = attrs.get("planned_activity", getattr(self.instance, "planned_activity", None))
@@ -109,7 +110,6 @@ class ActivitySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"planned_activity": "Only a completed activity can be linked to a planned one."}
                 )
-            #an activity can only be completed once
             already = Activity.objects.filter(planned_activity=planned)
             if self.instance is not None:
                 already = already.exclude(pk=self.instance.pk)
@@ -159,7 +159,7 @@ class ActivityCommentSerializer(serializers.ModelSerializer):
         extra_kwargs = {"rating": {"min_value": 1, "max_value": 5}}
 
     def get_author_is_coach(self, comment):
-        #Can only be commented by the coach
+        # an author who is not the activity owner is assumed to be the coach
         return comment.author_id != comment.activity.user_id
 
     def validate(self, attrs):
@@ -170,3 +170,106 @@ class ActivityCommentSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"kind": "Only a coach can write a session review."})
         else:
             attrs["rating"] = None
+        return attrs
+
+#================================== Register ==================================
+
+User = get_user_model()
+
+#===============================PROFILE SERIALIZER===============================
+class ProfileSerializer(serializers.ModelSerializer):
+    """User profile: validations shared between registration and the profile page."""
+
+    class Meta:
+        model = Profile
+        fields = ["birth_date", "height_cm", "weight_kg", "main_sport"]
+        extra_kwargs = {
+            # birth_date is mandatory: the 16-year minimum rule applies to everyone.
+            # (partial=True on the /api/profile/ PATCH stays possible; allow_null=False
+            # only forbids clearing the date once it has been set)
+            "birth_date": {
+                "required": True,
+                "allow_null": False,
+                "error_messages": {
+                    "required": "Birth date is required.",
+                    "null": "Birth date is required.",
+                },
+            },
+        }
+
+    def validate_birth_date(self, value):
+        # None is already rejected by allow_null=False; here value is always a date
+        if value > timezone.localdate():
+            raise serializers.ValidationError("Birth date cannot be in the future.")
+        age = timezone.localdate().year - value.year - (
+            (timezone.localdate().month, timezone.localdate().day) < (value.month, value.day)
+        )
+        if age < 16:
+            raise serializers.ValidationError("You must be at least 16 years old to register.")
+        return value
+
+    def validate_height_cm(self, value):
+        if value is None:
+            return value  # optional field: None is valid, nothing to compare
+        if not (50 <= value <= 260):
+            raise serializers.ValidationError("Height must be between 50 and 260 cm.")
+        return value
+
+    def validate_weight_kg(self, value):
+        if value is None:
+            return value  # optional field: None is valid, nothing to compare
+        if not (20 <= value <= 500):
+            raise serializers.ValidationError("Weight must be between 20 and 500 kg.")
+        return value
+
+
+class UserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'}
+    )
+    email = serializers.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "password"]
+        extra_kwargs = {
+            "username": {"min_length": 3, "max_length": 30},
+        }
+
+    def validate_password(self, value):
+        # UserAttributeSimilarityValidator compares the password against the
+        # username/email: pass it a "candidate" user built from the form data,
+        # otherwise it has nothing to compare against (the user does not exist yet).
+        candidate = User(
+            username=self.initial_data.get("username", ""),
+            email=self.initial_data.get("email", ""),
+        )
+        try:
+            validate_password(value, user=candidate)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(list(e.messages))
+        return value
+
+    def validate_username(self, value):
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("This username is already taken.")
+        if not value.isalnum():
+            raise serializers.ValidationError("Username can only contain letters and numbers.")
+        return value
+
+    def validate_email(self, value):
+        # Django's User model does not enforce email uniqueness: check it here,
+        # otherwise two accounts could share the same address.
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("This email is already in use.")
+        return value.lower()
+
+    def create(self, validated_data):
+        user = User.objects.create_user(
+            username=validated_data["username"],
+            email=validated_data["email"],
+            password=validated_data["password"],
+        )
+        return user

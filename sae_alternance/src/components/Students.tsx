@@ -3,18 +3,19 @@ import ActivityForm from "./ActivityForm.tsx";
 import { getStudentActivities, getStudents } from "../services/Api";
 import type { Activity, Student } from "../services/Api";
 import { formatDateTime, getPlannedState, plannedStateStyle } from "../utils/activity";
+import { UI_LOCALE } from "../utils/time";
 
 interface StudentsProps {
   onSessionExpired: () => void;
   onOpenReview: (id: number) => void;
 }
 
-// Liste des activités d'un élève (vue du coach)
-function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: StudentsProps & { student: Student; onBack: () => void }) {
+// A student's activity list (coach view)
+function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Readonly<StudentsProps & { student: Student; onBack: () => void }>) {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
@@ -39,15 +40,13 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
   return (
     <div style={{ maxWidth: 820 }}>
       <button type="button" className="btn btn-link px-0 mb-2" onClick={onBack}>
-        <i className="bi bi-arrow-left me-1"></i>
-        All students
+        <i className="bi bi-arrow-left me-1"></i>All students
       </button>
 
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h4 className="mb-0">{student.username}</h4>
         <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
-          <i className="bi bi-plus-lg me-1"></i>
-          Propose an activity
+          <i className="bi bi-plus-lg me-1"></i>Propose an activity
         </button>
       </div>
 
@@ -57,7 +56,7 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
 
       <div className="list-group">
         {activities.map((a) => {
-          // Séance prévue : à venir / accomplie / manquée. Séance réalisée : "Done"
+          // Planned session: upcoming / completed / missed. Completed session: "Done"
           const state = a.status === "planned" ? plannedStateStyle[getPlannedState(a)] : null;
           return (
             <button
@@ -68,7 +67,7 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
             >
               <span>
                 {a.title || a.sport_label}
-                {a.proposed_by && <span className="badge bg-info text-dark ms-2">Proposed</span>}
+                {a.proposed_by && <span className="badge badge-mist ms-2">Proposed</span>}
                 <small className="text-muted d-block">
                   {a.sport_label} · {formatDateTime(a.started_at, true)} · {a.duration_minutes} min
                   {a.distance_km !== null && ` · ${a.distance_km} km`}
@@ -92,8 +91,8 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
   );
 }
 
-// Page "My students" : la liste des élèves, puis le détail de l'un d'eux
-export default function Students({ onSessionExpired, onOpenReview }: StudentsProps) {
+// "My students" page: the student list, then one student's detail
+export default function Students({ onSessionExpired, onOpenReview }: Readonly<StudentsProps>) {
   const [students, setStudents] = useState<Student[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -126,7 +125,7 @@ export default function Students({ onSessionExpired, onOpenReview }: StudentsPro
       <div className="row g-3">
         {students.map((s) => (
           <div key={s.id} className="col-12 col-md-6">
-            <div className="card h-100 shadow-sm" role="button" onClick={() => setSelected(s)}>
+            <button type="button" className="card h-100 shadow-sm w-100 text-start" onClick={() => setSelected(s)}>
               <div className="card-body">
                 <h5 className="card-title">
                   <i className="bi bi-person-circle me-2"></i>
@@ -135,12 +134,12 @@ export default function Students({ onSessionExpired, onOpenReview }: StudentsPro
                 <p className="mb-1 small">
                   Last activity:{" "}
                   {s.last_activity
-                    ? `${s.last_activity.title} (${new Date(s.last_activity.started_at).toLocaleDateString()})`
+                    ? `${s.last_activity.title} (${new Date(s.last_activity.started_at).toLocaleDateString(UI_LOCALE)})`
                     : "none"}
                 </p>
                 <p className="mb-0 small text-muted">{s.upcoming_planned} upcoming planned session(s)</p>
               </div>
-            </div>
+            </button>
           </div>
         ))}
       </div>

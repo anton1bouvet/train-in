@@ -1,6 +1,6 @@
 """Links HTTP requests and your db dataset"""
-"""VIEWS FOR INDIVIDUAL FONCTIONALITIES CHECK VIEWS_SOCIAL FOR COLLECTIVE FEATURES"""
-"""REACTS sends a request => views decides what to do with it"""
+"""VIEWS FOR INDIVIDUAL FUNCTIONALITIES CHECK VIEWS_SOCIAL FOR COLLECTIVE FEATURES"""
+"""React sends a request => views decides what to do with it"""
 from collections import defaultdict
 
 from django.db import IntegrityError, transaction
@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from rest_framework import status
 from rest_framework.generics import (
     DestroyAPIView,
     ListAPIView,
@@ -16,12 +17,15 @@ from rest_framework.generics import (
     RetrieveUpdateDestroyAPIView,
     get_object_or_404,
 )
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (
+    Profile,
     Activity,
     ActivityComment,
     ActivityStatus,
@@ -38,8 +42,9 @@ from .models import (
 from .events import cancel_event
 from .notifications import notification_payload, notify
 from .permissions import IsCoach, is_coach
-from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer
+from .serializers import ActivityCommentSerializer, ActivitySerializer, MealSerializer, NoteSerializer, ProfileSerializer, UserSerializer
 from .stats import PERIODS, performance_stats
+from .throttles import RegisterThrottle, TokenThrottle
 
 
 def user_activities(user):
@@ -214,7 +219,6 @@ class MealDetailView(RetrieveUpdateDestroyAPIView):
 
 User = get_user_model()
 
-#student's coach
 def coach_payload(user):
     link = CoachLink.objects.filter(student=user).select_related("coach").first()
     if link is None or not is_coach(link.coach):
@@ -223,7 +227,7 @@ def coach_payload(user):
 
 
 class MeView(APIView):
-    """GET /api/me/ : => name of connected user and weather he is a coach or not"""
+    """GET /api/me/ : => name of connected user and whether they are a coach or not"""
 
     permission_classes = [IsAuthenticated]
 
@@ -317,7 +321,7 @@ class StudentActivitiesView(ListCreateAPIView):
     serializer_class = ActivitySerializer
 
     def get_student(self):
-        # 404 si ce n'est pas un de MES élèves : un coach ne voit que ses élèves
+        # 404 if not one of MY students: a coach only sees their own students
         return get_object_or_404(User, pk=self.kwargs["student_id"], coach_link__coach=self.request.user)
 
     def get_queryset(self):
@@ -482,13 +486,11 @@ class FriendDetailView(APIView):
 MAX_MESSAGE_LENGTH = 1000
 THREAD_LIMIT = 200
 
-#verifies relation
 def are_friends(a, b):
     return Friendship.objects.filter(status=FriendshipStatus.ACCEPTED).filter(
         Q(from_user=a, to_user=b) | Q(from_user=b, to_user=a)
     ).exists()
 
-#message to adapted API data
 def message_payload(message, user):
     return {
         "id": message.id,
@@ -570,8 +572,8 @@ class ThreadView(APIView):
 def copy_activity_for(friend, activity, sharer):
     """if shared; creation of the shared activity in our friend's activity list.
 
-    copy activity's description (sport, titre, date, durée, distance, dénivelé).
-    not personnal data.
+    copy activity's description (sport, title, date, duration, distance, elevation).
+    not personal data.
 
     We keep a reference to the original owner
     """
@@ -674,3 +676,81 @@ class NotificationReadView(APIView):
             unread = unread.filter(id__in=ids)
         unread.update(read_at=timezone.now())
         return Response(notifications_payload(request.user))
+
+#========== Register View ==========
+
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    """POST /api/token/ : JWT login, throttled to bound password brute-force
+    (see trainin/throttles.py)."""
+
+    throttle_classes = [TokenThrottle]
+
+
+def validated_registration_serializers(data):
+    """Builds and validates both registration serializers (account + profile).
+    Used by RegisterValidateView (check only) and RegisterView (creation),
+    which must apply EXACTLY the same rules."""
+    user_serializer = UserSerializer(data=data)
+    user_serializer.is_valid(raise_exception=True)
+    profile_serializer = ProfileSerializer(data=data)
+    profile_serializer.is_valid(raise_exception=True)
+    return user_serializer, profile_serializer
+
+
+class RegisterValidateView(APIView):
+    """POST /api/register/validate/ : checks step 1 info (username, email,
+    password, birth date) WITHOUT creating anything, so the frontend can flag
+    "username already taken" at the end of step 1 rather than at final submission.
+    Returns 200 if everything is fine, 400 with per-field errors otherwise.
+    NB: the final register revalidates everything (this endpoint does not
+    replace validation)."""
+    # Public endpoint answering "username/email already taken": throttled to
+    # make account enumeration costly (see trainin/throttles.py).
+    throttle_classes = [RegisterThrottle]
+
+    def post(self, request):
+        validated_registration_serializers(request.data)
+        return Response({"valid": True})
+
+class RegisterView(APIView):
+    # Public account creation endpoint: same budget as the validation above
+    # (anti bulk creation, see trainin/throttles.py).
+    throttle_classes = [RegisterThrottle]
+
+    def post(self, request):
+        # Validate ALL data before writing anything to the database: otherwise an
+        # invalid profile would leave an orphan user without profile, and a retry
+        # would fail on "username already taken".
+        user_serializer, profile_serializer = validated_registration_serializers(request.data)
+
+        # Create user + profile in a single transaction: atomicity holds even if
+        # a signal or a database constraint fails in between.
+        with transaction.atomic():
+            user = user_serializer.save()
+            profile = profile_serializer.save(user=user)
+
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            "message": "Account created successfully!",
+            "user": user_serializer.data,
+            "profile": ProfileSerializer(profile).data,
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        }, status=status.HTTP_201_CREATED)
+
+#========== Profile View ==========
+class ProfileView(APIView):
+    """GET /api/profile/ : view own profile — PATCH /api/profile/ : edit it"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        return Response(ProfileSerializer(profile).data)
+
+    def patch(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        serializer = ProfileSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

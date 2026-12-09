@@ -10,7 +10,7 @@ interface TrainingPlanningProps {
   onOpenReview: (id: number) => void;
 }
 
-export default function TrainingPlanning({ onSessionExpired, onOpenReview }: TrainingPlanningProps) {
+export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Readonly<TrainingPlanningProps>) {
   const [planned, setPlanned] = useState<Activity[]>([]);
   const [done, setDone] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -57,78 +57,79 @@ export default function TrainingPlanning({ onSessionExpired, onOpenReview }: Tra
     const doneActivity = done.find((d) => d.id === a.completed_by);
 
     return (
-      <div
+      <li
         key={a.id}
-        role="button"
-        className={`list-group-item list-group-item-action border-start border-4 ${style.border} ${style.bg}`}
-        onClick={() => onOpenReview(a.id)}
+        className={`list-group-item list-group-item-action d-flex align-items-center ${state === "completed" ? "bg-success-subtle" : ""}`}
       >
-        <div className="d-flex justify-content-between align-items-start">
-          <div>
-            <h6 className="mb-1">
-              <i className={`bi ${style.icon} me-2`}></i>
+        {/* Real button (accessibility): the row itself carries the
+            Share/Edit/Delete actions, which stay sibling buttons, not nested */}
+        <button
+          type="button"
+          className="btn p-0 border-0 d-flex align-items-center flex-grow-1 text-start"
+          onClick={() => onOpenReview(a.id)}
+        >
+          <i className={`bi ${style.icon} me-3 ms-1 fs-5`}></i>
+          <span className="flex-grow-1" style={{ minWidth: 0 }}>
+            <span className="fw-semibold d-block">
               {a.title || a.sport_label}
-              <span className={`badge ${style.badge} ms-2`}>{style.label}</span>
-              {a.shared_by && <span className="badge bg-secondary ms-2"><i className="bi bi-share me-1"></i>Shared by {a.shared_by}</span>}
-            </h6>
-            <p className="text-muted small mb-1">
-              {a.sport_label} · {formatDateTime(a.started_at)}
-            </p>
-            <p className="small mb-0">
-              Planned: {a.duration_minutes} min{a.distance_km !== null && ` · ${a.distance_km} km`}
-            </p>
-            {doneActivity && (
-              <p className="small mb-0 text-success fw-semibold">
-                Done: {doneActivity.duration_minutes} min
-                {doneActivity.distance_km !== null && ` · ${doneActivity.distance_km} km`}
-              </p>
-            )}
-          </div>
-          <div className="text-nowrap">
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary me-1"
-              aria-label="Share"
-              onClick={(e) => { e.stopPropagation(); setSharing(a); }}
-            >
-              <i className="bi bi-share"></i>
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary me-1"
-              aria-label="Edit"
-              onClick={(e) => { e.stopPropagation(); setFormTarget(a); }}
-            >
-              <i className="bi bi-pencil"></i>
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger"
-              aria-label="Delete"
-              onClick={(e) => { e.stopPropagation(); handleDelete(a); }}
-            >
-              <i className="bi bi-trash"></i>
-            </button>
-          </div>
+              {a.shared_by && <span className="text-muted fw-normal"> · shared by {a.shared_by}</span>}
+            </span>
+            <small className="text-muted">
+              {a.sport_label} · {formatDateTime(a.started_at)} · Planned: {a.duration_minutes} min
+              {a.distance_km !== null && ` · ${a.distance_km} km`}
+              {doneActivity && ` · Done: ${doneActivity.duration_minutes} min`}
+            </small>
+          </span>
+        </button>
+        <div className="d-flex align-items-center text-nowrap ms-2">
+          <span className={`badge ${style.badge} me-2`}>{style.label}</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary me-1"
+            aria-label="Share"
+            onClick={(e) => { e.stopPropagation(); setSharing(a); }}
+          >
+            <i className="bi bi-share"></i>
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary me-1"
+            aria-label="Edit"
+            onClick={(e) => { e.stopPropagation(); setFormTarget(a); }}
+          >
+            <i className="bi bi-pencil"></i>
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-danger"
+            aria-label="Delete"
+            onClick={(e) => { e.stopPropagation(); void handleDelete(a); }}
+          >
+            <i className="bi bi-trash"></i>
+          </button>
         </div>
-      </div>
+      </li>
     );
   };
 
   const renderSection = (title: string, items: Activity[]) =>
     items.length > 0 && (
-      <section className="mb-4">
-        <h6 className="text-muted text-uppercase small">{title} ({items.length})</h6>
-        <div className="list-group">{items.map(renderItem)}</div>
-      </section>
+      <div className="card shadow-sm mb-3">
+        <div className="card-header d-flex justify-content-between align-items-center">
+          <span className="fw-semibold">{title}</span>
+          <span className="text-muted small">{items.length}</span>
+        </div>
+        <ul className="list-group list-group-flush">
+          {items.map(renderItem)}
+        </ul>
+      </div>
     );
 
   return (
     <div style={{ maxWidth: 760 }}>
       <div className="d-flex justify-content-end mb-3">
         <button type="button" className="btn btn-primary" onClick={() => setFormTarget("new")}>
-          <i className="bi bi-plus-lg me-1"></i>
-          Add activity
+          <i className="bi bi-plus-lg me-1"></i>Add activity
         </button>
       </div>
 

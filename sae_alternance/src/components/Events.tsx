@@ -12,7 +12,7 @@ interface EventsProps {
   initialEventId?: number | null;
 }
 
-export default function Events({ onSessionExpired, onOpenReview, initialEventId = null }: EventsProps) {
+export default function Events({ onSessionExpired, onOpenReview, initialEventId = null }: Readonly<EventsProps>) {
   const [events, setEvents] = useState<EventData[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(initialEventId);
   const [error, setError] = useState<string | null>(null);
@@ -63,34 +63,38 @@ export default function Events({ onSessionExpired, onOpenReview, initialEventId 
   const renderRow = (e: EventData, actions = false) => {
     const going = e.participants.filter((p) => p.status === "accepted").length;
     return (
-      <div key={e.id} role="button" className="list-group-item list-group-item-action" onClick={() => setSelectedId(e.id)}>
-        <div className="d-flex justify-content-between align-items-start">
-          <div>
-            <h6 className="mb-1">
-              {e.title}
-              <span className={`badge ms-2 ${e.is_organizer ? "bg-primary" : participantStyle[e.my_status ?? "invited"].badge}`}>
-                {e.is_organizer ? "Organizer" : participantStyle[e.my_status ?? "invited"].label}
-              </span>
-            </h6>
-            <p className="text-muted small mb-0">
-              {formatDateTime(e.started_at)}
-              {e.location && ` · ${e.location}`}
-            </p>
-            <p className="small mb-0">
-              {e.is_organizer ? "You organize" : `By ${e.organizer.username}`} · {going} of {e.participants.length} invited going
-            </p>
-          </div>
-          {actions && (
-            <span className="text-nowrap ms-2">
-              <button type="button" className="btn btn-sm btn-success me-1" onClick={(ev) => { ev.stopPropagation(); answer(e, "accepted"); }}>
-                Accept
-              </button>
-              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={(ev) => { ev.stopPropagation(); answer(e, "declined"); }}>
-                Decline
-              </button>
+      <div key={e.id} className="list-group-item list-group-item-action d-flex justify-content-between align-items-start">
+        {/* Real button (accessibility); the Accept/Decline actions stay
+            sibling buttons to avoid nesting <button> elements */}
+        <button
+          type="button"
+          className="btn p-0 border-0 text-start flex-grow-1"
+          onClick={() => setSelectedId(e.id)}
+        >
+          <h6 className="mb-1">
+            {e.title}
+            <span className={`badge ms-2 ${e.is_organizer ? "bg-primary" : participantStyle[e.my_status ?? "invited"].badge}`}>
+              {e.is_organizer ? "Organizer" : participantStyle[e.my_status ?? "invited"].label}
             </span>
-          )}
-        </div>
+          </h6>
+          <p className="text-muted small mb-0">
+            {formatDateTime(e.started_at)}
+            {e.location && ` · ${e.location}`}
+          </p>
+          <p className="small mb-0">
+            {e.is_organizer ? "You organize" : `By ${e.organizer.username}`} · {going} of {e.participants.length} invited going
+          </p>
+        </button>
+        {actions && (
+          <span className="text-nowrap ms-2">
+            <button type="button" className="btn btn-sm btn-success me-1" onClick={(ev) => { ev.stopPropagation(); void answer(e, "accepted"); }}>
+              Accept
+            </button>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={(ev) => { ev.stopPropagation(); void answer(e, "declined"); }}>
+              Decline
+            </button>
+          </span>
+        )}
       </div>
     );
   };
@@ -108,8 +112,7 @@ export default function Events({ onSessionExpired, onOpenReview, initialEventId 
       <div className="d-flex justify-content-between align-items-center mb-3">
         <p className="text-muted mb-0">Sessions organized with your friends, with a shared discussion and review.</p>
         <button type="button" className="btn btn-primary text-nowrap ms-3" onClick={() => setShowForm(true)}>
-          <i className="bi bi-plus-lg me-1"></i>
-          New event
+          <i className="bi bi-plus-lg me-1"></i>New event
         </button>
       </div>
 

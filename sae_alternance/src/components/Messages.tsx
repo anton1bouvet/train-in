@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getConversations, getThread, sendMessage } from "../services/Api";
 import type { ChatMessage, Conversation } from "../services/Api";
+import { UI_LOCALE } from "../utils/time";
 
 interface MessagesProps {
   onSessionExpired: () => void;
@@ -12,11 +13,16 @@ const REFRESH_MS = 5000;
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString()} ${time}`;
+  const time = d.toLocaleTimeString(UI_LOCALE, { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(UI_LOCALE)} ${time}`;
 }
 
-export default function Messages({ onSessionExpired, initialUserId = null }: MessagesProps) {
+function conversationPreview(lastMessage: { from_me: boolean; text: string } | null): string {
+  if (lastMessage === null) return "No message yet";
+  return lastMessage.from_me ? `You: ${lastMessage.text}` : lastMessage.text;
+}
+
+export default function Messages({ onSessionExpired, initialUserId = null }: Readonly<MessagesProps>) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(initialUserId);
   const [thread, setThread] = useState<ChatMessage[]>([]);
@@ -80,7 +86,7 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Mes
       const sent = await sendMessage(selectedId, message);
       setThread((t) => [...t, sent]);
       setText("");
-      setVersion((v) => v + 1); // met à jour l'aperçu dans la liste
+      setVersion((v) => v + 1); // refresh the preview in the list
     } catch (err) {
       const errorMessage = (err as Error).message;
       if (errorMessage === "Session expired") onSessionExpired();
@@ -92,7 +98,7 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Mes
 
   return (
     <div className="row g-3" style={{ maxWidth: 1000 }}>
-      {/* Liste des conversations (cachée sur mobile quand une conversation est ouverte) */}
+      {/* Conversation list (hidden on mobile while a conversation is open) */}
       <div className={`col-12 col-md-4 ${selectedId !== null ? "d-none d-md-block" : ""}`}>
         {isLoading && <p>Loading...</p>}
         {!isLoading && conversations.length === 0 && (
@@ -114,7 +120,7 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Mes
                 {c.unread > 0 && <span className="badge bg-danger rounded-pill">{c.unread}</span>}
               </div>
               <small className={`d-block text-truncate ${c.user.id === selectedId ? "" : "text-muted"}`}>
-                {c.last_message ? `${c.last_message.from_me ? "You: " : ""}${c.last_message.text}` : "No message yet"}
+                {conversationPreview(c.last_message)}
               </small>
             </button>
           ))}
@@ -163,14 +169,14 @@ export default function Messages({ onSessionExpired, initialUserId = null }: Mes
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
-                  // Entrée envoie, Maj+Entrée fait un retour à la ligne
+                  // Enter sends, Shift+Enter inserts a newline
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    handleSend();
+                    void handleSend();
                   }
                 }}
               />
-              <button type="button" className="btn btn-primary" disabled={text.trim() === ""} onClick={handleSend}>
+              <button type="button" className="btn btn-primary" disabled={text.trim() === ""} onClick={() => { void handleSend(); }}>
                 <i className="bi bi-send"></i>
                 <span className="visually-hidden">Send</span>
               </button>

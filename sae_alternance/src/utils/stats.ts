@@ -1,4 +1,5 @@
 import type { Period } from "../services/Api";
+import { UI_LOCALE } from "./time";
 
 export const periodLabels: Record<Period, string> = { week: "Week", month: "Month", year: "Year" };
 export const previousLabels: Record<Period, string> = { week: "last week", month: "last month", year: "last year" };
@@ -23,7 +24,7 @@ export function formatDelta(current: number, previous: number): { text: string; 
 
 export function chartLabel(period: Period, key: string): string {
   const [year, month, day] = key.split("-").map(Number);
-  if (period === "year") return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "short" });
+  if (period === "year") return new Date(year, month - 1, 1).toLocaleDateString(UI_LOCALE, { month: "short" });
   if (period === "month") return String(day);
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: "short" });
+  return new Date(year, month - 1, day).toLocaleDateString(UI_LOCALE, { weekday: "short" });
 }

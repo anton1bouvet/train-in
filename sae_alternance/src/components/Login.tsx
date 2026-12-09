@@ -1,13 +1,15 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
 import { login } from "../services/Api";
+import PasswordInput from "./PasswordInput";
+import { useEnterSubmits } from "../hooks/useEnterSubmits";
 
 
 interface LoginProps {
   onSuccess: () => void;
+  onSwitchToRegister: () => void;
 }
 
-export default function Login({ onSuccess }: LoginProps) {
+export default function Login({ onSuccess, onSwitchToRegister }: Readonly<LoginProps>) {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -18,8 +20,12 @@ export default function Login({ onSuccess }: LoginProps) {
 
   const [isLoading, setIsLoading] = useState(false);
 
+  const formRef = useRef<HTMLFormElement | null>(null);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  useEnterSubmits(formRef);
+
+
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setIsLoading(true);
@@ -27,8 +33,8 @@ export default function Login({ onSuccess }: LoginProps) {
     try {
       await login(username, password);
       onSuccess();
-    } catch {
-      setError("Invalid username or password");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not log in.");
     } finally {
       setIsLoading(false);
     }
@@ -36,12 +42,24 @@ export default function Login({ onSuccess }: LoginProps) {
 
   return (
 
-    <div className="d-flex align-items-center justify-content-center vh-100 bg-light">
-      <div className="card shadow-sm" style={{ width: 360 }}>
-        <div className="card-body p-4">
-          <h4 className="fw-bold text-center mb-4">TRAIN-IN</h4>
+    <div className="d-flex vh-100">
+      <aside className="auth-pane d-none d-lg-flex flex-column justify-content-end p-5">
+        <h1 className="brand display-4 m-0">
+          TRAIN<span className="brand-dash">-</span>IN
+        </h1>
+        <p className="auth-tagline mt-3 mb-0">
+          Plan your training, log every session, and follow your progress week
+          after week.
+        </p>
+      </aside>
+      <main className="d-flex align-items-center justify-content-center flex-grow-1 p-3">
+        <div className="card shadow-sm w-100" style={{ maxWidth: 400 }}>
+          <div className="card-body p-4">
+            <h4 className="brand d-lg-none text-center mb-4">
+              TRAIN<span className="brand-dash">-</span>IN
+            </h4>
 
-          <form onSubmit={handleSubmit}>
+          <form ref={formRef} onSubmit={handleSubmit}>
             <div className="mb-3">
               <label htmlFor="username" className="form-label">
                 Username
@@ -61,12 +79,10 @@ export default function Login({ onSuccess }: LoginProps) {
               <label htmlFor="password" className="form-label">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
-                className="form-control"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={setPassword}
                 autoComplete="current-password"
                 required
               />
@@ -82,9 +98,17 @@ export default function Login({ onSuccess }: LoginProps) {
             >
               {isLoading ? "Logging in..." : "Log in"}
             </button>
+            <button
+                type="button"
+                className="btn btn-outline-secondary w-100 mt-2"
+                onClick={onSwitchToRegister}
+            >
+              Create an account
+            </button>
           </form>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

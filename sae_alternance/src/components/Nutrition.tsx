@@ -4,19 +4,20 @@ import { deleteMeal, getMeals, updateMeal } from "../services/Api";
 import type { Meal } from "../services/Api";
 import { dateKey } from "../utils/activity";
 import { macrosText, mealIcon, mondayOf, sortMeals, sumMeals } from "../utils/nutrition";
+import { UI_LOCALE } from "../utils/time";
 
 interface NutritionProps {
   onSessionExpired: () => void;
 }
 
-// From to create or edit a meal
+// Form target to create or edit a meal
 type FormTarget = { meal?: Meal; date: string };
 
-export default function Nutrition({ onSessionExpired }: NutritionProps) {
+export default function Nutrition({ onSessionExpired }: Readonly<NutritionProps>) {
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [meals, setMeals] = useState<Meal[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
 
   const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
@@ -55,7 +56,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
   };
 
   const handleDelete = (meal: Meal) => {
-    if (window.confirm(`Delete "${meal.name}"?`)) run(() => deleteMeal(meal.id));
+    if (window.confirm(`Delete "${meal.name}"?`)) void run(() => deleteMeal(meal.id));
   };
 
   const changeWeek = (delta: number) =>
@@ -71,7 +72,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
     { label: "Fat", value: `${planned.fat_g} g` },
   ];
 
-  const range = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+  const range = `${days[0].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
     <div style={{ maxWidth: 820 }}>
@@ -115,7 +116,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
           <div key={key} className={`card shadow-sm mb-3 ${isToday ? "border-primary" : ""}`}>
             <div className="card-header d-flex justify-content-between align-items-center">
               <span className={`fw-semibold text-capitalize ${isToday ? "text-primary" : ""}`}>
-                {day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+                {day.toLocaleDateString(UI_LOCALE, { weekday: "long", day: "numeric", month: "long" })}
               </span>
               <span className="d-flex align-items-center gap-3">
                 {dayMeals.length > 0 && <small className="text-muted">{total.calories} kcal</small>}
@@ -141,7 +142,7 @@ export default function Nutrition({ onSessionExpired }: NutritionProps) {
                       className="form-check-input me-3 mt-0"
                       aria-label={`Eaten: ${m.name}`}
                       checked={m.eaten}
-                      onChange={(e) => run(() => updateMeal(m.id, { eaten: e.target.checked }))}
+                      onChange={(e) => { void run(() => updateMeal(m.id, { eaten: e.target.checked })); }}
                     />
                     <div className="flex-grow-1">
                       <div className={m.eaten ? "text-decoration-line-through text-muted" : ""}>

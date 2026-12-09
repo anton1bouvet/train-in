@@ -1,0 +1,525 @@
+/*
+ * Global styles.
+ * Visual identity "green shell": the brand lives on deep-green surfaces
+ * (sidebar, auth pane) while the content area stays calm paper-white.
+ * Bootstrap carries the layout; this file carries the identity.
+ */
+
+:root {
+  /* Brand palette */
+  --ti-green: #0e7c4a;        /* primary action green (track) */
+  --ti-green-dark: #0b5f39;   /* hover / link */
+  --ti-green-deep: #0a3d27;   /* shell surfaces: sidebar + auth pane */
+  --ti-green-mint: #63d68f;   /* brand dash on green surfaces */
+  --ti-ink: #1a1d1f;          /* text */
+  --ti-paper: #f7f8f7;        /* content background */
+
+  /* Post-it palette, reused for informational tags */
+  --ti-sand: #e9e2cf;
+  --ti-sand-dark: #6b5d33;
+  --ti-blush: #ebd9d3;
+  --ti-blush-dark: #a63a2a;
+  --ti-mist: #d9e2e8;
+  --ti-mist-dark: #3d5563;
+  --ti-sage: #dce8dc;
+  --ti-sage-dark: #2f5c44;
+
+  /* Bootstrap re-theme */
+  --bs-primary: #0e7c4a;
+  --bs-primary-rgb: 14, 124, 74;
+  --bs-link-color: #0b5f39;
+  --bs-link-hover-color: #0a3d27;
+  --bs-body-color: #1a1d1f;
+  --bs-body-bg: #f7f8f7;
+  --bs-border-color: #e3e7e5;
+  --bs-border-radius: 10px;
+  --bs-border-radius-sm: 6px;
+  --bs-border-radius-lg: 14px;
+
+  /* Semantic colors: one brand green and one brick red everywhere.
+     These variables feed alerts, invalid feedback and form validation states;
+     the button overrides below replace Bootstrap's compiled literals. */
+  --bs-success: var(--ti-green);
+  --bs-success-rgb: 14, 124, 74;
+  --bs-success-text-emphasis: #0b5f39;
+  --bs-success-bg-subtle: #e3f2ea;
+  --bs-success-border-subtle: #c8e4d5;
+
+  --bs-danger: #b3402f;
+  --bs-danger-rgb: 179, 64, 47;
+  --bs-danger-text-emphasis: #a63a2a;
+  --bs-danger-bg-subtle: #f6e3de;
+  --bs-danger-border-subtle: #edcfc7;
+  --bs-form-invalid-color: #a63a2a;
+  --bs-form-invalid-border-color: #b3402f;
+}
+
+body {
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, h4, h5, h6, .display-4 {
+  font-stretch: 110%;
+}
+
+/* Cards stay white on the paper background */
+.card {
+  --bs-card-bg: #ffffff;
+}
+
+/* Inputs stay white (body bg is tinted paper, Bootstrap inputs inherit it) */
+.form-control,
+.form-select {
+  background-color: #ffffff;
+}
+
+/* Buttons re-themed from Bootstrap blue to track green */
+.btn-primary {
+  --bs-btn-bg: var(--ti-green);
+  --bs-btn-border-color: var(--ti-green);
+  --bs-btn-hover-bg: var(--ti-green-dark);
+  --bs-btn-hover-border-color: var(--ti-green-dark);
+  --bs-btn-active-bg: #094f30;
+  --bs-btn-active-border-color: #094f30;
+  --bs-btn-disabled-bg: var(--ti-green);
+  --bs-btn-disabled-border-color: var(--ti-green);
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--ti-green);
+  --bs-btn-border-color: var(--ti-green);
+  --bs-btn-hover-bg: var(--ti-green);
+  --bs-btn-hover-border-color: var(--ti-green);
+  --bs-btn-active-bg: var(--ti-green);
+  --bs-btn-active-border-color: var(--ti-green);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+/* Form focus rings in green */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ti-green-mint);
+  box-shadow: 0 0 0 0.2rem rgba(14, 124, 74, 0.18);
+}
+
+.form-check-input:checked {
+  background-color: var(--ti-green);
+  border-color: var(--ti-green);
+}
+
+.form-check-input:focus {
+  border-color: var(--ti-green-mint);
+  box-shadow: 0 0 0 0.2rem rgba(14, 124, 74, 0.18);
+}
+
+.btn-success {
+  --bs-btn-bg: var(--ti-green);
+  --bs-btn-border-color: var(--ti-green);
+  --bs-btn-hover-bg: var(--ti-green-dark);
+  --bs-btn-hover-border-color: var(--ti-green-dark);
+  --bs-btn-active-bg: #094f30;
+  --bs-btn-active-border-color: #094f30;
+  --bs-btn-disabled-bg: var(--ti-green);
+  --bs-btn-disabled-border-color: var(--ti-green);
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+.btn-outline-success {
+  --bs-btn-color: var(--ti-green);
+  --bs-btn-border-color: var(--ti-green);
+  --bs-btn-hover-bg: var(--ti-green);
+  --bs-btn-hover-border-color: var(--ti-green);
+  --bs-btn-active-bg: var(--ti-green);
+  --bs-btn-active-border-color: var(--ti-green);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+.btn-danger {
+  --bs-btn-bg: #b3402f;
+  --bs-btn-border-color: #b3402f;
+  --bs-btn-hover-bg: #9c3728;
+  --bs-btn-hover-border-color: #9c3728;
+  --bs-btn-active-bg: #8a3124;
+  --bs-btn-active-border-color: #8a3124;
+  --bs-btn-disabled-bg: #b3402f;
+  --bs-btn-disabled-border-color: #b3402f;
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #b3402f;
+  --bs-btn-border-color: #b3402f;
+  --bs-btn-hover-bg: #b3402f;
+  --bs-btn-hover-border-color: #b3402f;
+  --bs-btn-active-bg: #9c3728;
+  --bs-btn-active-border-color: #9c3728;
+  --bs-btn-focus-shadow-rgb: 179, 64, 47;
+  --bs-btn-disabled-color: #b3402f;
+  --bs-btn-disabled-border-color: #b3402f;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+/* Calendar event chips: one muted tone per state, borrowed from the
+   post-it palette (sage, mist, blush, sand). Text stays dark on pale fill. */
+.ev-done {
+  background-color: #dce8dc !important;
+  color: #2f5c44;
+}
+
+.ev-planned {
+  background-color: #d9e2e8 !important;
+  color: #3d5563;
+}
+
+.ev-missed {
+  background-color: #ebd9d3 !important;
+  color: #a63a2a;
+}
+
+.ev-unplanned {
+  background-color: #e9e2cf !important;
+  color: #6b5d33;
+}
+
+/* Post-its are all the same neutral tone; the color picker is gone.
+   Square corners set them apart from the rounded activity chips. */
+.postit {
+  background-color: #eceeed;
+  border: 1px solid #d9dedb;
+  color: #3f4441;
+  border-radius: 0;
+}
+
+/* Informational tags use the post-it tones instead of Bootstrap amber/azure. */
+.badge-sand {
+  background-color: var(--ti-sand) !important;
+  color: var(--ti-sand-dark);
+}
+
+.badge-blush {
+  background-color: var(--ti-blush) !important;
+  color: var(--ti-blush-dark);
+}
+
+.badge-mist {
+  background-color: var(--ti-mist) !important;
+  color: var(--ti-mist-dark);
+}
+
+.badge-sage {
+  background-color: var(--ti-sage) !important;
+  color: var(--ti-sage-dark);
+}
+
+/* Infobulles « comment c'est calculé » des stats santé : pur CSS, sans JS.
+   Le texte est porté par data-tip sur l'élément .tip ; apparition au survol
+   et au focus clavier (les tuiles sont tabIndex=0). Bulle au-dessus, fond
+   vert profond de la coquille. */
+.tip {
+  position: relative;
+  cursor: help;
+}
+
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 260px;
+  padding: 0.45rem 0.6rem;
+  background-color: var(--ti-green-deep);
+  color: #ffffff;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: left;
+  border-radius: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+  z-index: 1080;
+}
+
+.tip::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--ti-green-deep);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+  z-index: 1080;
+}
+
+.tip:hover::after,
+.tip:hover::before,
+.tip:focus-visible::after,
+.tip:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Bars in the review verdicts follow the same tones. */
+.bg-blush {
+  background-color: var(--ti-blush) !important;
+}
+
+.bg-mist {
+  background-color: var(--ti-mist) !important;
+}
+
+/* Rating stars: darkened sand instead of Bootstrap amber. The pale post-it
+   sand (--ti-sand) is unreadable on a white card, so stars use --ti-sand-dark. */
+.stars-sand {
+  color: var(--ti-green);
+}
+
+/* Clickable list rows (day panel, planning) keep a visible focus ring. */
+.list-group-item[role="button"]:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}
+
+/* "Planned" is a pale green with a hairline: filled = done, pale = to come.
+   No blue anywhere, so a planned session can never read as complete.
+   The hairline is an inset shadow so badges keep Bootstrap's exact size. */
+.bg-planned {
+  background-color: #e3f2ea !important;
+  color: var(--ti-green-dark);
+  box-shadow: inset 0 0 0 1px rgba(14, 124, 74, 0.55);
+}
+
+.border-planned {
+  border-color: rgba(14, 124, 74, 0.55) !important;
+}
+
+/* Status palette: one green, fill carries the meaning.
+   These overrides harmonize every Bootstrap status color used in badges,
+   borders and text so nothing competes with the brand green. */
+.bg-success {
+  background-color: var(--ti-green) !important;
+}
+
+.bg-success-subtle {
+  background-color: #e3f2ea !important;
+  color: var(--ti-green-dark) !important;
+}
+
+.text-success {
+  color: var(--ti-green-dark) !important;
+}
+
+.border-success {
+  border-color: var(--ti-green) !important;
+}
+
+/* Missed: soft brick red instead of Bootstrap's loud danger */
+.bg-danger {
+  background-color: #b3402f !important;
+}
+
+.text-danger {
+  color: #a63a2a !important;
+}
+
+.border-danger {
+  border-color: #b3402f !important;
+}
+
+/* Performance verdicts: below = soft amber, above = brand mint */
+.bg-warning {
+  background-color: #c98a2b !important;
+}
+
+.text-warning {
+  color: #9a6a1e !important;
+}
+
+.bg-info {
+  background-color: var(--ti-green-mint) !important;
+}
+
+.text-info {
+  color: #2f9c62 !important;
+}
+
+/* All progress bars (by sport, training plan, verdicts) in brand green */
+.progress {
+  background-color: #e9eeec;
+}
+
+.progress-bar {
+  background-color: var(--ti-green);
+}
+
+/* Wordmark: expanded heavy face, mint dash on green surfaces */
+.brand {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: 0.02em;
+  color: inherit;
+}
+
+.brand-dash {
+  color: var(--ti-green);
+}
+
+/* The shell: deep green, kept plain so the navigation stays readable.
+   The lane-line texture is reserved for the auth pane's large surface.
+   Used by the desktop sidebar and the mobile offcanvas. */
+.side-shell {
+  background-color: var(--ti-green-deep);
+  color: #ffffff;
+}
+
+.side-shell .nav-link {
+  color: rgba(255, 255, 255, 0.72);
+  border-radius: 8px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.side-shell .nav-link:hover,
+.side-shell .nav-link:focus-visible {
+  color: #ffffff;
+}
+
+.side-shell .nav-link:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+}
+
+/* Active item: soft white pill (overrides .nav-pills .nav-link.active) */
+.side-shell .nav-pills .nav-link.active,
+.side-shell .nav-link.active {
+  color: #ffffff;
+  background-color: #2c5845;
+}
+
+/* Clickable cards: the stretched-link overlay must not swallow clicks on
+   real controls rendered inside the card (chips, period selector, actions). */
+.card .btn {
+  position: relative;
+  z-index: 2;
+}
+
+button.stretched-link {
+  cursor: pointer;
+}
+
+.card:has(> .stretched-link:focus-visible) {
+  outline: 2px solid var(--ti-green);
+  outline-offset: 2px;
+}
+
+/* Cardiac-load meter: native <progress> restyled to the DA */
+progress.health-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 1rem;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #e9eeec;
+}
+
+progress.health-progress::-webkit-progress-bar {
+  background-color: #e9eeec;
+}
+
+progress.health-progress::-webkit-progress-value {
+  background-color: var(--bs-success);
+}
+
+progress.health-progress.bg-warning::-webkit-progress-value {
+  background-color: var(--bs-warning);
+}
+
+progress.health-progress.bg-danger::-webkit-progress-value {
+  background-color: var(--bs-danger);
+}
+
+progress.health-progress::-moz-progress-bar {
+  background-color: var(--bs-success);
+}
+
+progress.health-progress.bg-warning::-moz-progress-bar {
+  background-color: var(--bs-warning);
+}
+
+progress.health-progress.bg-danger::-moz-progress-bar {
+  background-color: var(--bs-danger);
+}
+
+.side-shell hr {
+  border-top-color: rgba(255, 255, 255, 0.15);
+  opacity: 1;
+}
+
+.side-shell .brand-dash,
+.auth-pane .brand-dash {
+  color: var(--ti-green-mint);
+}
+
+/* Auth split screen: green brand pane on the left, form card on the right */
+.auth-pane {
+  flex: 0 0 42%;
+  background-color: var(--ti-green-deep);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 0 2px,
+    transparent 2px 64px
+  );
+  color: #ffffff;
+}
+
+.auth-tagline {
+  color: rgba(255, 255, 255, 0.78);
+  max-width: 34ch;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-shell .nav-link,
+  .btn,
+  .tip::after,
+  .tip::before {
+    transition: none;
+  }
+}
+
+/* Flex items refuse by default to shrink below their content size (min-width: auto),
+   so a wide child (the 7-day week strip, a data table) stretched the whole page
+   horizontally on small screens instead of letting its overflow-x container scroll.
+   Letting every grid/flex column shrink makes .table-responsive and the week strip
+   scroll locally. */
+.row > * {
+  min-width: 0;
+}
+
+/* Keyboard focus ring for clickable non-button elements.
+   Bootstrap only draws focus rings on .btn / .form-control, so the clickable
+   cards (div[role="button"]) and the calendar pills in WeekPreview were
+   focusable but invisible to keyboard users. */
+.card[role="button"]:focus-visible,
+.badge[role="button"]:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}

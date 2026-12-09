@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import Card from "./Card.tsx";
 import { getActivities, getNotes, getPlannedActivities } from "../services/Api";
 import type { Activity, Note } from "../services/Api";
-import { dateKey, eventStyle, groupEventsByDay, groupNotesByDay, noteColors } from "../utils/activity";
+import { dateKey, eventStyle, groupEventsByDay, groupNotesByDay } from "../utils/activity";
 import { mondayOf } from "../utils/nutrition";
+import { UI_LOCALE } from "../utils/time";
 
 interface WeekPreviewProps {
   onNavigate: (page: string) => void;
@@ -14,7 +15,7 @@ interface WeekPreviewProps {
 const MAX_ITEMS = 3;
 
 
-export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired }: WeekPreviewProps) {
+export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired }: Readonly<WeekPreviewProps>) {
   const [planned, setPlanned] = useState<Activity[]>([]);
   const [done, setDone] = useState<Activity[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -44,7 +45,7 @@ export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired
   const eventsByDay = groupEventsByDay(planned, done);
   const notesByDay = groupNotesByDay(notes);
 
-  const range = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+  const range = `${days[0].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short" })} - ${days[6].toLocaleDateString(UI_LOCALE, { day: "numeric", month: "short" })}`;
 
   return (
     <Card title={`This week · ${range}`} icon="bi-calendar-week" onClick={() => onNavigate("Calendar")} isLoading={isLoading} error={error} size="wide">
@@ -63,25 +64,28 @@ export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired
             return (
               <div key={key} className={`border rounded p-2 ${isToday ? "border-primary border-2" : ""}`} style={{ minWidth: 0, minHeight: 110 }}>
                 <div className={`small mb-2 text-capitalize ${isToday ? "text-primary fw-bold" : "text-muted"}`}>
-                  {day.toLocaleDateString(undefined, { weekday: "short" })} {day.getDate()}
+                  {day.toLocaleDateString(UI_LOCALE, { weekday: "short" })} {day.getDate()}
                 </div>
 
                 {shownEvents.map(({ activity, kind }) => (
-                  <div
+                  // Real button inside the clickable Card: stopPropagation keeps the
+                  // click (and Enter/Space) from triggering the Card's own navigation
+                  <button
+                    type="button"
                     key={activity.id}
-                    className={`badge ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
+                    className={`badge border-0 ${eventStyle[kind].bg} d-block text-start text-truncate mb-1`}
                     title={activity.title || activity.sport_label}
                     onClick={(e) => { e.stopPropagation(); onOpenReview(activity.id); }}
+                    onKeyDown={(e) => { e.stopPropagation(); }}
                   >
                     {activity.title || activity.sport_label}
-                  </div>
+                  </button>
                 ))}
 
                 {shownNotes.map((n) => (
                   <div
                     key={n.id}
-                    className="small text-truncate rounded px-1 mb-1"
-                    style={{ backgroundColor: noteColors[n.color], color: "#333" }}
+                    className="postit small text-truncate px-1 mb-1"
                     title={n.text}
                   >
                     {n.text}

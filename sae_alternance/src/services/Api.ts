@@ -1,7 +1,3 @@
-//Link between REACT and DJANGO
-
-//SENDS HTTP REQUEST TO OUR DJANGO API REST
-
 /*SUMMARY of our Api interactions: ex creating an activity
 
     - A React component gathers form info
@@ -14,7 +10,7 @@
 
 * */
 
-
+//=================================INFRASTRUCTURE==========================================
 
 const API_URL = "http://127.0.0.1:8000/api"; //Our django address and port
 
@@ -22,7 +18,206 @@ const API_URL = "http://127.0.0.1:8000/api"; //Our django address and port
 const ACCESS_KEY = "access_token";
 const REFRESH_KEY = "refresh_token";
 
-//=================================ACTIVITY==========================================
+//POST JSON without authentication (login, refresh, register...): shared boilerplate
+async function postJson(path: string, data: unknown): Promise<Response> {
+    return fetch(`${API_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+    });
+}
+
+//Reads the error messages sent by Django ({"field": ["message"]}) into one readable string
+async function readError(response: Response, fallback: string): Promise<string> {
+    return (await readFieldErrors(response, fallback)).message;
+}
+
+//Error carrying the per-field messages sent by Django ({"field": ["message"]}),
+//so the UI can display each message under its input instead of one opaque blob
+export class ApiValidationError extends Error {
+    fields: Record<string, string>;
+
+    constructor(fields: Record<string, string>, fallback: string) {
+        const messages = Object.entries(fields).map(([field, msg]) => `${field}: ${msg}`);
+        super(messages.length > 0 ? messages.join(" | ") : fallback);
+        this.name = "ApiValidationError";
+        this.fields = fields;
+    }
+}
+
+//Reads Django's field errors ({"field": ["message"]}) into an ApiValidationError
+async function readFieldErrors(response: Response, fallback: string): Promise<ApiValidationError> {
+    try {
+        const data: Record<string, string[] | string> = await response.json();
+        const fields: Record<string, string> = {};
+        for (const [field, msg] of Object.entries(data)) {
+            fields[field] = Array.isArray(msg) ? msg.join(" ") : msg;
+        }
+        return new ApiValidationError(fields, fallback);
+    } catch {
+        return new ApiValidationError({}, fallback);
+    }
+}
+
+async function refreshAccessToken(): Promise<boolean> {
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    if (!refresh) return false;
+
+    const response = await postJson("/token/refresh/", { refresh });
+
+    if (!response.ok) return false;
+
+    const data: { access: string } = await response.json();
+    localStorage.setItem(ACCESS_KEY, data.access);
+    return true;
+}
+
+//centralizes authentified requests => builds URL, adds Authorization token and sends the request to the server
+async function authFetch(path: string, options: RequestInit = {}): Promise<Response> {
+    const send = () =>
+        fetch(`${API_URL}${path}`, {
+            ...options,
+            headers: {
+                ...(options.body ? { "Content-Type": "application/json" } : {}),
+                Authorization: `Bearer ${localStorage.getItem(ACCESS_KEY)}`,
+            },
+        });
+
+    let response = await send();
+
+    if (response.status === 401) {
+        if (await refreshAccessToken()) {
+            response = await send();
+        } else {
+            logout();
+            throw new Error("Session expired");
+        }
+    }
+
+    return response;
+}
+
+//Identification functions => deals with our connexion and secures our requests
+export function isLoggedIn(): boolean {
+    return localStorage.getItem(REFRESH_KEY) !== null;
+}
+
+export function logout(): void {
+    localStorage.removeItem(ACCESS_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+}
+
+//==============================SHARED DOMAIN TYPES=========================================
+
+export interface User {
+    id: number;
+    username: string;
+    email: string;
+}
+
+export type FriendUser = Pick<User, "id" | "username">;
+
+export interface Me {
+    username: string;
+    is_coach: boolean;
+}
+
+export interface Profile {
+    birth_date: string | null;
+    height_cm: number | null;
+    weight_kg: string | null;
+    main_sport: string;
+}
+
+export interface ProfileInput {
+    birth_date?: string | null;
+    height_cm?: number | null;
+    weight_kg?: number | null;
+    main_sport?: string;
+}
+
+//=================================AUTH & REGISTRATION======================================
+
+export interface RegisterInput extends ProfileInput {
+    username: string;
+    password: string;
+    email: string;
+}
+
+export interface RegisterResponse {
+    user: User;
+    profile: Profile;
+    access: string;
+    refresh: string;
+}
+
+export async function validateAccount(userData: RegisterInput): Promise<void> {
+    const response = await postJson("/register/validate/", userData);
+
+    if (!response.ok) {
+        throw await readFieldErrors(response, "Could not verify your information.");
+    }
+}
+
+export async function register(userData: RegisterInput): Promise<RegisterResponse> {
+    const response = await postJson("/register/", userData);
+
+    if (!response.ok) {
+        //Throw an ApiValidationError with per-field errors (ex: "password": [...]),
+        //so Register.tsx can display them under each input
+        throw await readFieldErrors(response, "Registration failed");
+    }
+
+    const data: RegisterResponse = await response.json();
+
+    localStorage.setItem(ACCESS_KEY, data.access);
+    localStorage.setItem(REFRESH_KEY, data.refresh);
+
+    return data;
+}
+
+export async function login(username: string, password: string): Promise<void> {
+    const response = await postJson("/token/", { username, password });
+
+    if (!response.ok) {
+        throw new Error("Invalid username or password.");
+    }
+
+    const data: { access: string; refresh: string } = await response.json();
+    localStorage.setItem(ACCESS_KEY, data.access);
+    localStorage.setItem(REFRESH_KEY, data.refresh);
+}
+
+export async function getMe(): Promise<Me> {
+    const response = await authFetch("/me/");
+
+    if (!response.ok) throw new Error("Could not load your profile");
+
+    return response.json();
+}
+
+//=====================================PROFILE==============================================
+
+export async function getProfile(): Promise<Profile> {
+    const response = await authFetch("/profile/");
+
+    if (!response.ok) throw new Error("Could not load your profile");
+
+    return response.json();
+}
+
+export async function updateProfile(input: ProfileInput): Promise<Profile> {
+    const response = await authFetch("/profile/", {
+        method: "PATCH",
+        body: JSON.stringify(input),
+    });
+
+    if (!response.ok) throw new Error(await readError(response, "Could not update your profile"));
+
+    return response.json();
+}
+
+//===================================ACTIVITIES=============================================
 
 //Type script types => describes expected data from our backend
 export type ActivityStatus = "planned" | "done";
@@ -65,81 +260,21 @@ export interface ActivityInput {
     planned_activity?: number | null;
 }
 
-
 export interface ActivityReview {
     planned: Activity | null;
     done: Activity | null;
     is_owner: boolean;
 }
 
-//Identification functions => deals with our connexion and secures our requests
-export function isLoggedIn(): boolean {
-    return localStorage.getItem(REFRESH_KEY) !== null;
-}
-
-export async function login(username: string, password: string): Promise<void> {
-    const response = await fetch(`${API_URL}/token/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-    });
-
-    if (!response.ok) {
-        throw new Error("Invalid username or password");
-    }
-
-    const data: { access: string; refresh: string } = await response.json();
-    localStorage.setItem(ACCESS_KEY, data.access);
-    localStorage.setItem(REFRESH_KEY, data.refresh);
-}
-
-
-export function logout(): void {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
-}
-
-
-async function refreshAccessToken(): Promise<boolean> {
-    const refresh = localStorage.getItem(REFRESH_KEY);
-    if (!refresh) return false;
-
-    const response = await fetch(`${API_URL}/token/refresh/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh }),
-    });
-
-    if (!response.ok) return false; // refresh expiré : il faut se reconnecter
-
-    const data: { access: string } = await response.json();
-    localStorage.setItem(ACCESS_KEY, data.access);
-    return true;
-}
-
-//centralizes authentified requests => builds URL, adds Authorization token and sends the request to the server
-async function authFetch(path: string, options: RequestInit = {}): Promise<Response> {
-    const send = () =>
-        fetch(`${API_URL}${path}`, {
-            ...options,
-            headers: {
-                ...(options.body ? { "Content-Type": "application/json" } : {}),
-                Authorization: `Bearer ${localStorage.getItem(ACCESS_KEY)}`,
-            },
-        });
-
-    let response = await send();
-
-    if (response.status === 401) {
-        if (await refreshAccessToken()) {
-            response = await send();
-        } else {
-            logout();
-            throw new Error("Session expired");
-        }
-    }
-
-    return response;
+export interface ActivityComment {
+    id: number;
+    activity: number;
+    author: string;
+    author_is_coach: boolean;
+    kind: "comment" | "review";
+    rating: number | null;
+    text: string;
+    created_at: string;
 }
 
 //functions "metier" => from our server response
@@ -151,7 +286,6 @@ export async function getLatestActivity(): Promise<Activity | null> {
 
     return response.json();
 }
-
 
 export async function getActivities(): Promise<Activity[]> {
     const response = await authFetch("/activities/");
@@ -167,19 +301,6 @@ export async function getPlannedActivities(): Promise<Activity[]> {
     if (!response.ok) throw new Error("Could not load planned activities");
 
     return response.json();
-}
-
-
-async function readError(response: Response, fallback: string): Promise<string> {
-    try {
-        const data: Record<string, string[] | string> = await response.json();
-        const messages = Object.entries(data).map(([field, msg]) =>
-            `${field}: ${Array.isArray(msg) ? msg.join(" ") : msg}`
-        );
-        return messages.length > 0 ? messages.join(" | ") : fallback;
-    } catch {
-        return fallback;
-    }
 }
 
 export async function createActivity(input: ActivityInput): Promise<Activity> {
@@ -219,7 +340,60 @@ export async function getActivityReview(id: number): Promise<ActivityReview> {
     return response.json();
 }
 
-//===========================PERFORMANCE=============
+export async function getComments(activityId: number): Promise<ActivityComment[]> {
+    const response = await authFetch(`/activities/${activityId}/comments/`);
+
+    if (!response.ok) throw new Error("Could not load comments");
+
+    return response.json();
+}
+
+export async function createComment(
+    activityId: number,
+    input: { kind: "comment" | "review"; rating: number | null; text: string }
+): Promise<ActivityComment> {
+    const response = await authFetch(`/activities/${activityId}/comments/`, {
+        method: "POST",
+        body: JSON.stringify(input),
+    });
+
+    if (!response.ok) throw new Error(await readError(response, "Could not post the comment"));
+
+    return response.json();
+}
+
+export async function deleteComment(id: number): Promise<void> {
+    const response = await authFetch(`/comments/${id}/`, { method: "DELETE" });
+
+    if (!response.ok) throw new Error("Could not delete the comment");
+}
+
+export interface ShareResult {
+    shared: string[];
+    skipped: { id: number; reason: string }[];
+}
+
+export async function getShares(activityId: number): Promise<FriendUser[]> {
+    const response = await authFetch(`/activities/${activityId}/share/`);
+
+    if (!response.ok) throw new Error("Could not load the shares");
+
+    const data: { shared_with: FriendUser[] } = await response.json();
+    return data.shared_with;
+}
+
+export async function shareActivity(activityId: number, friendIds: number[]): Promise<ShareResult> {
+    const response = await authFetch(`/activities/${activityId}/share/`, {
+        method: "POST",
+        body: JSON.stringify({ friend_ids: friendIds }),
+    });
+
+    if (!response.ok) throw new Error(await readError(response, "Could not share the activity"));
+
+    return response.json();
+}
+
+//==================================PERFORMANCE=============================================
 
 export type Period = "week" | "month" | "year";
 
@@ -232,9 +406,8 @@ export interface PeriodTotals {
     avg_effort: number | null;
 }
 
-
 export interface SeriesPoint {
-    key: string; // "2026-10-23" ou "2026-10"
+    key: string;
     sessions: number;
     duration_minutes: number;
     distance_km: number;
@@ -254,7 +427,7 @@ export interface PerformanceData {
     start: string;
     end: string;
     totals: PeriodTotals;
-    previous: PeriodTotals; // même calcul sur la période précédente, pour comparer
+    previous: PeriodTotals;
     series: SeriesPoint[];
     by_sport: SportStat[];
     plan: { planned: number; completed: number };
@@ -268,7 +441,7 @@ export async function getPerformance(period: Period): Promise<PerformanceData> {
     return response.json();
 }
 
-//===============POST IT=================
+//===================================NOTES (POST-IT)========================================
 
 export type NoteColor = "yellow" | "pink" | "blue" | "green";
 
@@ -310,7 +483,7 @@ export async function deleteNote(id: number): Promise<void> {
     if (!response.ok) throw new Error("Could not delete the note");
 }
 
-// ---- Nutrition ----
+//====================================NUTRITION=============================================
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 
@@ -370,22 +543,11 @@ export async function deleteMeal(id: number): Promise<void> {
     if (!response.ok) throw new Error("Could not delete the meal");
 }
 
-// ---- Coach ----
+//======================================COACH===============================================
 
 export interface Coach {
     id: number;
     username: string;
-}
-
-export interface ActivityComment {
-    id: number;
-    activity: number;
-    author: string;
-    author_is_coach: boolean;
-    kind: "comment" | "review"; // review = bilan de séance (réservé au coach)
-    rating: number | null;      // 1 à 5, seulement pour un bilan
-    text: string;
-    created_at: string;
 }
 
 export interface CoachFeedback extends ActivityComment {
@@ -436,7 +598,6 @@ export async function getStudentActivities(studentId: number): Promise<Activity[
     return response.json();
 }
 
-
 export async function proposeActivity(studentId: number, input: ActivityInput): Promise<Activity> {
     const response = await authFetch(`/coach/students/${studentId}/activities/`, {
         method: "POST",
@@ -448,56 +609,7 @@ export async function proposeActivity(studentId: number, input: ActivityInput): 
     return response.json();
 }
 
-export async function getComments(activityId: number): Promise<ActivityComment[]> {
-    const response = await authFetch(`/activities/${activityId}/comments/`);
-
-    if (!response.ok) throw new Error("Could not load comments");
-
-    return response.json();
-}
-
-export async function createComment(
-    activityId: number,
-    input: { kind: "comment" | "review"; rating: number | null; text: string }
-): Promise<ActivityComment> {
-    const response = await authFetch(`/activities/${activityId}/comments/`, {
-        method: "POST",
-        body: JSON.stringify(input),
-    });
-
-    if (!response.ok) throw new Error(await readError(response, "Could not post the comment"));
-
-    return response.json();
-}
-
-export async function deleteComment(id: number): Promise<void> {
-    const response = await authFetch(`/comments/${id}/`, { method: "DELETE" });
-
-    if (!response.ok) throw new Error("Could not delete the comment");
-}
-
-// ---- Logged in user profile ----
-
-export interface Me {
-    username: string;
-    is_coach: boolean;
-}
-
-export async function getMe(): Promise<Me> {
-    const response = await authFetch("/me/");
-
-    if (!response.ok) throw new Error("Could not load your profile");
-
-    return response.json();
-}
-
-// ---- Friends ----
-
-export interface FriendUser {
-    id: number;
-    username: string;
-}
-
+//=====================================FRIENDS==============================================
 
 export interface FriendItem {
     id: number;
@@ -534,7 +646,6 @@ export async function acceptFriendRequest(id: number): Promise<FriendsData> {
     return response.json();
 }
 
-
 export async function removeFriend(id: number): Promise<FriendsData> {
     const response = await authFetch(`/friends/${id}/`, { method: "DELETE" });
 
@@ -543,7 +654,7 @@ export async function removeFriend(id: number): Promise<FriendsData> {
     return response.json();
 }
 
-// ---- Messages ----
+//=====================================MESSAGES=============================================
 
 export interface ChatMessage {
     id: number;
@@ -566,7 +677,6 @@ export async function getConversations(): Promise<Conversation[]> {
     return response.json();
 }
 
-
 export async function getThread(userId: number): Promise<ChatMessage[]> {
     const response = await authFetch(`/messages/${userId}/`);
 
@@ -583,90 +693,7 @@ export async function sendMessage(userId: number, text: string): Promise<ChatMes
     return response.json();
 }
 
-
-
-export interface ShareResult {
-    shared: string[];
-    skipped: { id: number; reason: string }[];
-}
-
-
-export async function getShares(activityId: number): Promise<FriendUser[]> {
-    const response = await authFetch(`/activities/${activityId}/share/`);
-
-    if (!response.ok) throw new Error("Could not load the shares");
-
-    const data: { shared_with: FriendUser[] } = await response.json();
-    return data.shared_with;
-}
-
-export async function shareActivity(activityId: number, friendIds: number[]): Promise<ShareResult> {
-    const response = await authFetch(`/activities/${activityId}/share/`, {
-        method: "POST",
-        body: JSON.stringify({ friend_ids: friendIds }),
-    });
-
-    if (!response.ok) throw new Error(await readError(response, "Could not share the activity"));
-
-    return response.json();
-}
-
-// ---- Notifications  ----
-
-export type NotificationKind =
-    | "friend_request"
-    | "friend_accepted"
-    | "message"
-    | "shared_activity"
-    | "comment"
-    | "review"
-    | "proposed_activity"
-    | "coach_added"
-    | "event_invite"
-    | "event_accepted"
-    | "event_declined"
-    | "event_message"
-    | "event_review"
-    | "event_updated"
-    | "event_cancelled";
-
-export interface NotificationItem {
-    id: number;
-    kind: NotificationKind;
-    text: string;
-    created_at: string;
-    read: boolean;
-    actor: FriendUser;
-    activity: number | null;
-    event: number | null;
-}
-
-export interface NotificationsData {
-    unread: number;
-    items: NotificationItem[];
-}
-
-export async function getNotifications(): Promise<NotificationsData> {
-    const response = await authFetch("/notifications/");
-
-    if (!response.ok) throw new Error("Could not load notifications");
-
-    return response.json();
-}
-
-
-export async function markNotificationsRead(ids?: number[]): Promise<NotificationsData> {
-    const response = await authFetch("/notifications/read/", {
-        method: "POST",
-        body: JSON.stringify(ids ? { ids } : {}),
-    });
-
-    if (!response.ok) throw new Error("Could not update notifications");
-
-    return response.json();
-}
-
-// ---- Teams ----
+//=======================================TEAMS==============================================
 
 export interface Team {
     id: number;
@@ -704,7 +731,7 @@ export async function deleteTeam(id: number): Promise<void> {
     if (!response.ok) throw new Error("Could not delete the team");
 }
 
-// ---- Events ----
+//=======================================EVENTS=============================================
 
 export type ParticipantStatus = "invited" | "accepted" | "declined";
 
@@ -786,7 +813,6 @@ export async function updateEvent(id: number, input: Partial<EventInput>): Promi
     return response.json();
 }
 
-
 export async function cancelEvent(id: number): Promise<void> {
     const response = await authFetch(`/events/${id}/`, { method: "DELETE" });
 
@@ -829,6 +855,60 @@ export async function sendEventMessage(id: number, text: string): Promise<EventC
     const response = await authFetch(`/events/${id}/messages/`, { method: "POST", body: JSON.stringify({ text }) });
 
     if (!response.ok) throw new Error(await readError(response, "Could not send the message"));
+
+    return response.json();
+}
+
+//====================================NOTIFICATIONS=========================================
+
+export type NotificationKind =
+    | "friend_request"
+    | "friend_accepted"
+    | "message"
+    | "shared_activity"
+    | "comment"
+    | "review"
+    | "proposed_activity"
+    | "coach_added"
+    | "event_invite"
+    | "event_accepted"
+    | "event_declined"
+    | "event_message"
+    | "event_review"
+    | "event_updated"
+    | "event_cancelled";
+
+export interface NotificationItem {
+    id: number;
+    kind: NotificationKind;
+    text: string;
+    created_at: string;
+    read: boolean;
+    actor: FriendUser;
+    activity: number | null;
+    event: number | null;
+}
+
+export interface NotificationsData {
+    unread: number;
+    items: NotificationItem[];
+}
+
+export async function getNotifications(): Promise<NotificationsData> {
+    const response = await authFetch("/notifications/");
+
+    if (!response.ok) throw new Error("Could not load notifications");
+
+    return response.json();
+}
+
+export async function markNotificationsRead(ids?: number[]): Promise<NotificationsData> {
+    const response = await authFetch("/notifications/read/", {
+        method: "POST",
+        body: JSON.stringify(ids ? { ids } : {}),
+    });
+
+    if (!response.ok) throw new Error("Could not update notifications");
 
     return response.json();
 }

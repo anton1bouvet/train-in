@@ -9,6 +9,7 @@ import type { Activity, Meal, PerformanceData, Period } from "../services/Api";
 import { formatDelta, formatDuration, previousLabels } from "../utils/stats";
 import { dateKey } from "../utils/activity";
 import { mealIcon, sortMeals, sumMeals } from "../utils/nutrition";
+import { UI_LOCALE } from "../utils/time";
 
 interface DashboardProps {
   onNavigate: (page: string) => void;
@@ -17,7 +18,7 @@ interface DashboardProps {
   onSessionExpired: () => void;
 }
 
-export default function Dashboard({ onNavigate, onOpenReview, onOpenEvent, onSessionExpired }: DashboardProps) {
+export default function Dashboard({ onNavigate, onOpenReview, onOpenEvent, onSessionExpired }: Readonly<DashboardProps>) {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -132,7 +133,7 @@ export default function Dashboard({ onNavigate, onOpenReview, onOpenEvent, onSes
           <>
             <h5>{activity.title || activity.sport_label}</h5>
             <p className="text-muted small">
-              {activity.sport_label} · {new Date(activity.started_at).toLocaleDateString()}
+              {activity.sport_label} · {new Date(activity.started_at).toLocaleDateString(UI_LOCALE)}
             </p>
             <ul className="list-unstyled mb-0">
               <li>Duration: {activity.duration_minutes} min</li>
@@ -157,7 +158,7 @@ export default function Dashboard({ onNavigate, onOpenReview, onOpenEvent, onSes
             <h5>{nextPlanned.title || nextPlanned.sport_label}</h5>
             <p className="text-muted small">
               {nextPlanned.sport_label} ·{" "}
-              {new Date(nextPlanned.started_at).toLocaleString(undefined, {
+              {new Date(nextPlanned.started_at).toLocaleString(UI_LOCALE, {
                 weekday: "short",
                 day: "numeric",
                 month: "short",

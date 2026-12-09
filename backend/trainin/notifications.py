@@ -1,4 +1,4 @@
-"""logic "metier" for notification (display; create...)
+"""Business logic for notifications (display; create...)
 
 Used in view.py
 
@@ -8,7 +8,6 @@ from django.utils import timezone
 
 from .models import Notification, NotificationKind
 
-#creates a notification
 def notify(user, kind, actor, activity=None, event=None, detail=""):
     if user.id == actor.id:
         return
@@ -28,7 +27,6 @@ def notify(user, kind, actor, activity=None, event=None, detail=""):
         user=user, actor=actor, kind=kind, activity=activity, event=event, detail=detail
     )
 
-#generate displayed text
 def notification_text(n):
     who = n.actor.username
     title = ""
@@ -58,7 +56,6 @@ def notification_text(n):
     }
     return texts[n.kind]
 
-#transforms Django object into a python dictionary so it can be sent as a JSON to react
 def notification_payload(n):
     return {
         "id": n.id,

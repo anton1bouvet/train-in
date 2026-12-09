@@ -6,7 +6,7 @@ interface BarChartProps {
 }
 
 
-export default function BarChart({ data, unit, height = 160, labelStep = 1 }: BarChartProps) {
+export default function BarChart({ data, unit, height = 160, labelStep = 1 }: Readonly<BarChartProps>) {
   const max = Math.max(...data.map((d) => d.value), 0);
 
   return (

@@ -3,17 +3,18 @@ import ActivityForm from "./ActivityForm.tsx";
 import ShareModal from "./ShareModal.tsx";
 import { deleteActivity, getActivities } from "../services/Api";
 import type { Activity } from "../services/Api";
+import { UI_LOCALE } from "../utils/time";
 
 interface ActivitiesProps {
   onSessionExpired: () => void;
   onOpenReview: (id: number) => void;
 }
 
-export default function Activities({ onSessionExpired, onOpenReview }: ActivitiesProps) {
+export default function Activities({ onSessionExpired, onOpenReview }: Readonly<ActivitiesProps>) {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [formTarget, setFormTarget] = useState<Activity | "new" | null>(null);
   const [sharing, setSharing] = useState<Activity | null>(null);
 
@@ -48,8 +49,7 @@ export default function Activities({ onSessionExpired, onOpenReview }: Activitie
     <div>
       <div className="d-flex justify-content-end mb-3">
         <button type="button" className="btn btn-primary" onClick={() => setFormTarget("new")}>
-          <i className="bi bi-plus-lg me-1"></i>
-          Add activity
+          <i className="bi bi-plus-lg me-1"></i>Add activity
         </button>
       </div>
 
@@ -74,10 +74,16 @@ export default function Activities({ onSessionExpired, onOpenReview }: Activitie
             </thead>
             <tbody>
               {activities.map((a) => (
-                <tr key={a.id} role="button" onClick={() => onOpenReview(a.id)}>
-                  <td>{new Date(a.started_at).toLocaleDateString()}</td>
+                <tr key={a.id}>
+                  <td>{new Date(a.started_at).toLocaleDateString(UI_LOCALE)}</td>
                   <td>
-                    {a.title || "-"}
+                    <button
+                      type="button"
+                      className="btn p-0 border-0"
+                      onClick={() => onOpenReview(a.id)}
+                    >
+                      {a.title || "-"}
+                    </button>
                     {a.shared_by && (
                       <span className="badge bg-secondary ms-2">
                         <i className="bi bi-share me-1"></i>
@@ -86,8 +92,7 @@ export default function Activities({ onSessionExpired, onOpenReview }: Activitie
                     )}
                     {a.planned_activity !== null && (
                       <span className="badge bg-success ms-2">
-                        <i className="bi bi-check-circle-fill me-1"></i>
-                        Planned
+                        <i className="bi bi-check-circle-fill me-1"></i>Planned
                       </span>
                     )}
                   </td>
@@ -117,7 +122,7 @@ export default function Activities({ onSessionExpired, onOpenReview }: Activitie
                       type="button"
                       className="btn btn-sm btn-outline-danger"
                       aria-label="Delete"
-                      onClick={(e) => { e.stopPropagation(); handleDelete(a); }}
+                      onClick={(e) => { e.stopPropagation(); void handleDelete(a); }}
                     >
                       <i className="bi bi-trash"></i>
                     </button>

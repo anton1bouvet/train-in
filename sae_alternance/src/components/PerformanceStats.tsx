@@ -4,6 +4,7 @@ import PeriodSelector from "./PeriodSelector.tsx";
 import { getPerformance } from "../services/Api";
 import type { PerformanceData, Period, SeriesPoint } from "../services/Api";
 import { chartLabel, formatDelta, formatDuration, previousLabels } from "../utils/stats";
+import { UI_LOCALE } from "../utils/time";
 
 interface PerformanceStatsProps {
   onSessionExpired: () => void;
@@ -18,12 +19,12 @@ const metrics: { key: Metric; label: string; unit: string }[] = [
   { key: "sessions", label: "Sessions", unit: "sessions" },
 ];
 
-function Tile({ label, value, delta, previousLabel }: {
+function Tile({ label, value, delta, previousLabel }: Readonly<{
   label: string;
   value: string;
   delta?: { text: string; className: string } | null;
   previousLabel: string;
-}) {
+}>) {
   return (
     <div className="col-6 col-lg-4">
       <div className="card h-100 shadow-sm">
@@ -42,7 +43,7 @@ function Tile({ label, value, delta, previousLabel }: {
   );
 }
 
-export default function PerformanceStats({ onSessionExpired }: PerformanceStatsProps) {
+export default function PerformanceStats({ onSessionExpired }: Readonly<PerformanceStatsProps>) {
   const [period, setPeriod] = useState<Period>("week");
   const [metric, setMetric] = useState<Metric>("duration_minutes");
   const [data, setData] = useState<PerformanceData | null>(null);
@@ -89,7 +90,7 @@ export default function PerformanceStats({ onSessionExpired }: PerformanceStatsP
     return (
       <>
         <p className="text-muted">
-          {new Date(`${d.start}T00:00:00`).toLocaleDateString()} - {new Date(`${d.end}T00:00:00`).toLocaleDateString()}
+          {new Date(`${d.start}T00:00:00`).toLocaleDateString(UI_LOCALE)} - {new Date(`${d.end}T00:00:00`).toLocaleDateString(UI_LOCALE)}
         </p>
 
         {t.sessions === 0 ? (
@@ -109,7 +110,7 @@ export default function PerformanceStats({ onSessionExpired }: PerformanceStatsP
               <div className="card-body">
                 <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                   <h6 className="text-muted text-uppercase small mb-0">Progress</h6>
-                  <div className="btn-group btn-group-sm" role="group">
+                  <div className="btn-group btn-group-sm">
                     {metrics.map((m) => (
                       <button
                         key={m.key}

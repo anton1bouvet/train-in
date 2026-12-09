@@ -6,7 +6,7 @@ interface Props {
     onSelectItem: (item: string) => void;
 }   
 
-function ListGroup({ items, heading,onSelectItem }: Props)  {
+function ListGroup({ items, heading,onSelectItem }: Readonly<Props>)  {
    
     const [selectedIndex, setSelectedIndex] = useState(-1);
 
@@ -28,13 +28,14 @@ function ListGroup({ items, heading,onSelectItem }: Props)  {
             {items.length === 0 && getMessage('No items found')}
             <ul className="list-group">
                 {items.map((item, index) => (
-                    <li
-                        className={selectedIndex === index ? 'list-group-item active' : 'list-group-item'}
+                    <button
+                        type="button"
+                        className={selectedIndex === index ? 'list-group-item active text-start w-100' : 'list-group-item text-start w-100'}
                         key={item}
                         onClick={() => handleClick(index)}
                     >
                         {item}
-                    </li>
+                    </button>
                 ))}
             </ul>
         </>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SyntheticEvent } from "react";
 import InvitePicker from "./InvitePicker.tsx";
 import type { InviteSelection } from "./InvitePicker.tsx";
 import { createEvent, updateEvent } from "../services/Api";
@@ -15,7 +15,7 @@ interface EventFormProps {
 
 const asText = (value: number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
 
-export default function EventForm({ event, onSaved, onCancel, onSessionExpired }: EventFormProps) {
+export default function EventForm({ event, onSaved, onCancel, onSessionExpired }: Readonly<EventFormProps>) {
   const [title, setTitle] = useState(event?.title ?? "");
   const [sport, setSport] = useState(event?.sport_type ?? "running");
 
@@ -30,7 +30,7 @@ export default function EventForm({ event, onSaved, onCancel, onSessionExpired }
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsSaving(true);
@@ -58,6 +58,9 @@ export default function EventForm({ event, onSaved, onCancel, onSessionExpired }
     }
   };
 
+  let submitLabel = "Create event";
+  if (event !== undefined) submitLabel = "Save";
+
   return (
     <div className="modal d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}>
       <div className="modal-dialog modal-dialog-scrollable">
@@ -71,46 +74,46 @@ export default function EventForm({ event, onSaved, onCancel, onSessionExpired }
             {error && <div className="alert alert-danger">{error}</div>}
 
             <div className="mb-3">
-              <label className="form-label">Title</label>
-              <input className="form-control" required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
+              <label htmlFor="event-title" className="form-label">Title</label>
+              <input id="event-title" className="form-control" required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
 
             <div className="row g-3 mb-3">
               <div className="col-6">
-                <label className="form-label">Sport</label>
-                <select className="form-select" value={sport} onChange={(e) => setSport(e.target.value)}>
+                <label htmlFor="event-sport" className="form-label">Sport</label>
+                <select id="event-sport" className="form-select" value={sport} onChange={(e) => setSport(e.target.value)}>
                   {sportOptions.map((s) => (
                     <option key={s.value} value={s.value}>{s.label}</option>
                   ))}
                 </select>
               </div>
               <div className="col-6">
-                <label className="form-label">Date and time</label>
-                <input type="datetime-local" required className="form-control" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
+                <label htmlFor="event-started-at" className="form-label">Date and time</label>
+                <input id="event-started-at" type="datetime-local" required className="form-control" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
               </div>
               <div className="col-6">
-                <label className="form-label">Duration (min)</label>
-                <input type="number" min={1} required className="form-control" value={duration} onChange={(e) => setDuration(e.target.value)} />
+                <label htmlFor="event-duration" className="form-label">Duration (min)</label>
+                <input id="event-duration" type="number" min={1} required className="form-control" value={duration} onChange={(e) => setDuration(e.target.value)} />
               </div>
               <div className="col-6">
-                <label className="form-label">Distance (km)</label>
-                <input type="number" min={0} step="0.1" className="form-control" value={distance} onChange={(e) => setDistance(e.target.value)} />
+                <label htmlFor="event-distance" className="form-label">Distance (km)</label>
+                <input id="event-distance" type="number" min={0} step="0.1" className="form-control" value={distance} onChange={(e) => setDistance(e.target.value)} />
               </div>
             </div>
 
             <div className="mb-3">
-              <label className="form-label">Location</label>
-              <input className="form-control" maxLength={120} value={location} onChange={(e) => setLocation(e.target.value)} />
+              <label htmlFor="event-location" className="form-label">Location</label>
+              <input id="event-location" className="form-control" maxLength={120} value={location} onChange={(e) => setLocation(e.target.value)} />
             </div>
 
             <div className="mb-3">
-              <label className="form-label">Notes</label>
-              <textarea className="form-control" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <label htmlFor="event-notes" className="form-label">Notes</label>
+              <textarea id="event-notes" className="form-control" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
 
             {!event && (
               <div className="mb-0">
-                <label className="form-label">Invite</label>
+                <div className="form-label">Invite</div>
                 <InvitePicker value={invites} onChange={setInvites} />
               </div>
             )}
@@ -119,7 +122,7 @@ export default function EventForm({ event, onSaved, onCancel, onSessionExpired }
           <div className="modal-footer">
             <button type="button" className="btn btn-outline-secondary" onClick={onCancel} disabled={isSaving}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={isSaving}>
-              {isSaving ? "Saving..." : event ? "Save" : "Create event"}
+              {isSaving ? "Saving..." : submitLabel}
             </button>
           </div>
         </form>

@@ -10,12 +10,12 @@ interface CoachCardProps {
 }
 
 
-export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardProps) {
+export default function CoachCard({ onOpenReview, onSessionExpired }: Readonly<CoachCardProps>) {
   const [coach, setCoach] = useState<Coach | null>(null);
   const [feedback, setFeedback] = useState<CoachFeedback[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0); // +1 = recharger les données
+  const [version, setVersion] = useState(0); // +1 = refetch data
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState("");
 
@@ -66,7 +66,7 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardP
           </span>
           <span>
             <button type="button" className="btn btn-sm btn-link p-0 me-2" onClick={() => setIsEditing(true)}>Change</button>
-            <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => run(removeMyCoach)}>Remove</button>
+            <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => { void run(removeMyCoach); }}>Remove</button>
           </span>
         </div>
       )}
@@ -86,7 +86,7 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardP
               type="button"
               className="btn btn-primary"
               disabled={username.trim() === ""}
-              onClick={() => run(() => setMyCoach(username.trim()))}
+              onClick={() => { void run(() => setMyCoach(username.trim())); }}
             >
               Set coach
             </button>
@@ -103,22 +103,21 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardP
         feedback.length === 0 ? (
           <p className="text-muted mb-0">No feedback yet.</p>
         ) : (
-          <div className="list-group list-group-flush">
-            {feedback.slice(0, 3).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className="list-group-item list-group-item-action px-0"
-                onClick={() => onOpenReview(f.activity)}
-              >
-                <div className="d-flex justify-content-between">
-                  <small className="fw-semibold">{f.activity_title}</small>
-                  {f.rating !== null && <Stars value={f.rating} />}
-                </div>
-                <div className="small text-truncate">{f.text}</div>
-              </button>
-            ))}
-          </div>
+          feedback.slice(0, 3).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className="d-block w-100 text-start border border-primary rounded p-2 mb-2 bg-transparent"
+              onClick={() => onOpenReview(f.activity)}
+            >
+              <div className="d-flex justify-content-between align-items-center gap-2">
+                <small className="text-primary fw-semibold">From {f.author}</small>
+                {f.rating !== null && <Stars value={f.rating} />}
+              </div>
+              <div className="text-truncate">{f.activity_title}</div>
+              <div className="small text-muted text-truncate">{f.text}</div>
+            </button>
+          ))
         )
       )}
     </Card>

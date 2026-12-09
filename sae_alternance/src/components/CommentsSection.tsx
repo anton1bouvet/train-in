@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Stars from "./Stars.tsx";
 import { createComment, deleteComment, getComments } from "../services/Api";
 import type { ActivityComment } from "../services/Api";
+import { UI_LOCALE } from "../utils/time";
 
 interface CommentsSectionProps {
   activityIds: number[];
@@ -10,7 +11,7 @@ interface CommentsSectionProps {
   onSessionExpired: () => void;
 }
 
-export default function CommentsSection({ activityIds, targetId, isOwner, onSessionExpired }: CommentsSectionProps) {
+export default function CommentsSection({ activityIds, targetId, isOwner, onSessionExpired }: Readonly<CommentsSectionProps>) {
   const [comments, setComments] = useState<ActivityComment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -62,8 +63,7 @@ export default function CommentsSection({ activityIds, targetId, isOwner, onSess
     <div className="card shadow-sm mt-4">
       <div className="card-body">
         <h6 className="text-muted text-uppercase small mb-3">
-          <i className="bi bi-chat-left-text me-2"></i>
-          Coach feedback
+          <i className="bi bi-chat-left-text me-2"></i>Coach feedback
         </h6>
 
         {error && <div className="alert alert-danger">{error}</div>}
@@ -80,15 +80,15 @@ export default function CommentsSection({ activityIds, targetId, isOwner, onSess
                 <small>
                   <strong>{c.author}</strong>
                   {c.author_is_coach && <span className="badge bg-primary ms-2">Coach</span>}
-                  {c.kind === "review" && <span className="badge bg-warning text-dark ms-2">Session review</span>}
-                  <span className="text-muted ms-2">{new Date(c.created_at).toLocaleString()}</span>
+                  {c.kind === "review" && <span className="badge badge-sand ms-2">Session review</span>}
+                  <span className="text-muted ms-2">{new Date(c.created_at).toLocaleString(UI_LOCALE)}</span>
                 </small>
                 {mine && (
                   <button
                     type="button"
                     className="btn btn-sm btn-link text-danger p-0"
                     aria-label="Delete comment"
-                    onClick={() => run(() => deleteComment(c.id))}
+                    onClick={() => { void run(() => deleteComment(c.id)); }}
                   >
                     <i className="bi bi-trash"></i>
                   </button>
@@ -126,7 +126,7 @@ export default function CommentsSection({ activityIds, targetId, isOwner, onSess
             ) : (
               <span></span>
             )}
-            <button type="button" className="btn btn-primary btn-sm" onClick={handleSend} disabled={text.trim() === ""}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => { void handleSend(); }} disabled={text.trim() === ""}>
               Send
             </button>
           </div>

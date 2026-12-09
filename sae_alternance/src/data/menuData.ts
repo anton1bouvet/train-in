@@ -1,5 +1,3 @@
-//defines displayed sidebar elements
-//it only stores useful data which can be used to build sidebar components
 export interface MenuItem {
     icon: string;
     label: string;
@@ -9,6 +7,7 @@ export interface MenuItem {
 export const mainMenu: MenuItem[] = [
     { icon: "bi-house", label: "Home" },
     { icon: "bi-calendar3", label: "Calendar" },
+    { icon: "bi-person", label: "Profile" },
 ];
 
 export const activityMenu: MenuItem[] = [

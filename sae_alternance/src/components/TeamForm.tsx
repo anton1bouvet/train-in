@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { SyntheticEvent } from "react";
 import { createTeam, getFriends, updateTeam } from "../services/Api";
 import type { FriendUser, Team } from "../services/Api";
 
@@ -10,7 +10,7 @@ interface TeamFormProps {
   onSessionExpired: () => void;
 }
 
-export default function TeamForm({ team, onSaved, onCancel, onSessionExpired }: TeamFormProps) {
+export default function TeamForm({ team, onSaved, onCancel, onSessionExpired }: Readonly<TeamFormProps>) {
   const [name, setName] = useState(team?.name ?? "");
   const [memberIds, setMemberIds] = useState<number[]>(team?.members.map((m) => m.id) ?? []);
   const [friends, setFriends] = useState<FriendUser[]>([]);
@@ -26,7 +26,7 @@ export default function TeamForm({ team, onSaved, onCancel, onSessionExpired }: 
   const toggle = (id: number) =>
     setMemberIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsSaving(true);
@@ -55,11 +55,11 @@ export default function TeamForm({ team, onSaved, onCancel, onSessionExpired }: 
             {error && <div className="alert alert-danger">{error}</div>}
 
             <div className="mb-3">
-              <label className="form-label">Name</label>
-              <input className="form-control" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+              <label htmlFor="team-name" className="form-label">Name</label>
+              <input id="team-name" className="form-control" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
 
-            <label className="form-label">Members</label>
+            <div className="form-label">Members</div>
             {friends.length === 0 ? (
               <p className="text-muted small">You have no friends yet. Add some in the Friends page first.</p>
             ) : (

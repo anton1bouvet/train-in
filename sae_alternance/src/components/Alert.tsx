@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
+
 interface AlertProps {
-    children: React.ReactNode;
+    children: ReactNode;
 }
-const Alert = ({ children }: AlertProps) => {
+const Alert = ({ children }: Readonly<AlertProps>) => {
   return (
     <div className="alert alert-primary">
       {children}

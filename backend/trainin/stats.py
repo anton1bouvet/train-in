@@ -15,7 +15,6 @@ from .models import Activity, ActivityStatus, SportType
 
 PERIODS = ("week", "month", "year")
 
-#period start and end dates
 def period_bounds(period, today=None):
   
     today = today or timezone.localdate()
@@ -30,7 +29,6 @@ def period_bounds(period, today=None):
     start = date(today.year, 1, 1)
     return start, date(today.year + 1, 1, 1)
 
-#calculate previous period (for comparison stats)
 def previous_bounds(period, start):
    
     return period_bounds(period, start - timedelta(days=1))
@@ -52,7 +50,6 @@ def _mean(values):
     values = [v for v in values if v is not None]
     return round(sum(values) / len(values), 1) if values else None
 
-#calculates global stats for a list of completed activities
 def _totals(activities):
     return {
         "sessions": len(activities),
@@ -63,7 +60,7 @@ def _totals(activities):
         "avg_effort": _mean([a.perceived_effort for a in activities]),
     }
 
-#Useful data building for graph=================================
+#=========== Graph data helpers ===========
 def _bucket_key(period, started_at):
 
     local = timezone.localtime(started_at).date()
@@ -115,7 +112,6 @@ def _by_sport(activities):
 
 #==================================================================================================
 
-#Main function calling all others and return python dictionary
 def performance_stats(user, period):
     
     start, end = period_bounds(period)
