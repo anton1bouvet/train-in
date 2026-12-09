@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { login } from "../services/Api";
 import PasswordInput from "./PasswordInput";
 
@@ -20,6 +20,21 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
 
   const [isLoading, setIsLoading] = useState(false);
 
+  // Enter submits from any field, bypassing whatever blocks the browser's
+  // implicit submission (autofilled fields, date pickers, focus quirks).
+  const submitOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+    const target = event.target as HTMLElement;
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      target.tagName !== "BUTTON" &&
+      target.tagName !== "TEXTAREA"
+    ) {
+      event.preventDefault();
+      event.currentTarget.requestSubmit();
+    }
+  };
+
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,12 +53,24 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
 
   return (
 
-    <div className="d-flex align-items-center justify-content-center vh-100 bg-light">
-      <div className="card shadow-sm" style={{ width: 360 }}>
-        <div className="card-body p-4">
-          <h4 className="fw-bold text-center mb-4">TRAIN-IN</h4>
+    <div className="d-flex vh-100">
+      <aside className="auth-pane d-none d-lg-flex flex-column justify-content-end p-5">
+        <h1 className="brand display-4 m-0">
+          TRAIN<span className="brand-dash">-</span>IN
+        </h1>
+        <p className="auth-tagline mt-3 mb-0">
+          Plan your training, log every session, and follow your progress week
+          after week.
+        </p>
+      </aside>
+      <main className="d-flex align-items-center justify-content-center flex-grow-1 p-3">
+        <div className="card shadow-sm w-100" style={{ maxWidth: 400 }}>
+          <div className="card-body p-4">
+            <h4 className="brand d-lg-none text-center mb-4">
+              TRAIN<span className="brand-dash">-</span>IN
+            </h4>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} onKeyDown={submitOnEnter}>
             <div className="mb-3">
               <label htmlFor="username" className="form-label">
                 Username
@@ -90,8 +117,9 @@ export default function Login({ onSuccess, onSwitchToRegister }: LoginProps) {
               Create an account
             </button>
           </form>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

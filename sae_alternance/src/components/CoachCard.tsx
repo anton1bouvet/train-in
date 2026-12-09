@@ -103,22 +103,21 @@ export default function CoachCard({ onOpenReview, onSessionExpired }: CoachCardP
         feedback.length === 0 ? (
           <p className="text-muted mb-0">No feedback yet.</p>
         ) : (
-          <div className="list-group list-group-flush">
-            {feedback.slice(0, 3).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className="list-group-item list-group-item-action px-0"
-                onClick={() => onOpenReview(f.activity)}
-              >
-                <div className="d-flex justify-content-between">
-                  <small className="fw-semibold">{f.activity_title}</small>
-                  {f.rating !== null && <Stars value={f.rating} />}
-                </div>
-                <div className="small text-truncate">{f.text}</div>
-              </button>
-            ))}
-          </div>
+          feedback.slice(0, 3).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className="d-block w-100 text-start border border-primary rounded p-2 mb-2 bg-transparent"
+              onClick={() => onOpenReview(f.activity)}
+            >
+              <div className="d-flex justify-content-between align-items-center gap-2">
+                <small className="text-primary fw-semibold">From {f.author}</small>
+                {f.rating !== null && <Stars value={f.rating} />}
+              </div>
+              <div className="text-truncate">{f.activity_title}</div>
+              <div className="small text-muted text-truncate">{f.text}</div>
+            </button>
+          ))
         )
       )}
     </Card>

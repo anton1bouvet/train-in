@@ -47,7 +47,7 @@ export default function Sidebar({ active, onSelect, isCoach }: SidebarProps) {
         <>
             {}
             <div
-                className="d-none d-md-flex flex-column bg-light border-end position-sticky top-0 vh-100 p-3"
+                className="d-none d-md-flex flex-column side-shell border-end position-sticky top-0 vh-100 p-3"
                 style={{
                     width: isCollapsed ? WIDTH_CLOSED : WIDTH_OPEN,
                     transition: "width 0.2s ease",
@@ -55,10 +55,14 @@ export default function Sidebar({ active, onSelect, isCoach }: SidebarProps) {
                 }}
             >
                 <div className="d-flex align-items-center justify-content-between mb-4">
-                    {!isCollapsed && <h5 className="fw-bold m-0">TRAIN-IN</h5>}
+                    {!isCollapsed && (
+                        <h5 className="brand m-0">
+                            TRAIN<span className="brand-dash">-</span>IN
+                        </h5>
+                    )}
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-secondary"
+                        className="btn btn-sm btn-outline-light"
                         onClick={() => setIsCollapsed(!isCollapsed)}
 
                     >
@@ -74,16 +78,18 @@ export default function Sidebar({ active, onSelect, isCoach }: SidebarProps) {
             </div>
 
             <div
-                className="offcanvas offcanvas-start bg-light"
+                className="offcanvas offcanvas-start side-shell"
                 tabIndex={-1}
                 id="mobileSidebar"
                 style={{ width: WIDTH_OPEN }}
             >
                 <div className="offcanvas-header">
-                    <h5 className="fw-bold m-0">TRAIN-IN</h5>
+                    <h5 className="brand m-0">
+                        TRAIN<span className="brand-dash">-</span>IN
+                    </h5>
                     <button
                         type="button"
-                        className="btn-close"
+                        className="btn-close btn-close-white"
                         data-bs-dismiss="offcanvas"
                     ></button>
                 </div>

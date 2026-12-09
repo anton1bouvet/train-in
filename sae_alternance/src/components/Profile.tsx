@@ -17,11 +17,16 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
     // Infos en lecture seule (username via /me/), le reste est éditable
     const [username, setUsername] = useState("");
     const [sportProfile, setSportProfile] = useState<SportProfileValues>(emptySportProfile);
+    // Snapshot of the values as last loaded/saved: Save stays disabled until the
+    // user actually changes something, and re-disables after a successful save.
+    const [savedProfile, setSavedProfile] = useState<SportProfileValues>(emptySportProfile);
 
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [serverError, setServerError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+
+    const isDirty = JSON.stringify(sportProfile) !== JSON.stringify(savedProfile);
 
     // Chargement du profil (et du pseudo) à l'affichage de la page
     useEffect(() => {
@@ -31,12 +36,14 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
 
         getProfile()
             .then((profile: Profile) => {
-                setSportProfile({
+                const loaded: SportProfileValues = {
                     birth_date: profile.birth_date ?? "",
                     height_cm: profile.height_cm ?? "",
                     weight_kg: profile.weight_kg === null ? "" : Number(profile.weight_kg),
                     main_sport: profile.main_sport,
-                });
+                };
+                setSportProfile(loaded);
+                setSavedProfile(loaded);
             })
             .catch((err: Error) => {
                 if (err.message === "Session expired") onSessionExpired();
@@ -66,6 +73,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
 
         try {
             await updateProfile(toProfileInput(sportProfile));
+            setSavedProfile(sportProfile);
             setSuccess("Profile saved.");
         } catch (error) {
             setServerError(error instanceof Error ? error.message : "Something went wrong.");
@@ -111,7 +119,7 @@ export default function Profile({ onSessionExpired }: ProfileProps) {
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
-                                    disabled={isLoading}
+                                    disabled={!isDirty || isLoading}
                                 >
                                     {isLoading ? "Saving..." : "Save"}
                                 </button>

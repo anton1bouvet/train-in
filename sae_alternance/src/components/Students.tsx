@@ -69,7 +69,7 @@ function StudentDetail({ student, onBack, onSessionExpired, onOpenReview }: Stud
             >
               <span>
                 {a.title || a.sport_label}
-                {a.proposed_by && <span className="badge bg-info text-dark ms-2">Proposed</span>}
+                {a.proposed_by && <span className="badge badge-mist ms-2">Proposed</span>}
                 <small className="text-muted d-block">
                   {a.sport_label} · {formatDateTime(a.started_at, true)} · {a.duration_minutes} min
                   {a.distance_km !== null && ` · ${a.distance_km} km`}

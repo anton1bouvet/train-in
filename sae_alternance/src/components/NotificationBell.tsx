@@ -112,7 +112,7 @@ export default function NotificationBell({ onNotificationClick, onSessionExpired
       <button
         ref={buttonRef}
         type="button"
-        className="btn btn-outline-secondary position-relative"
+        className="btn btn-outline-secondary btn-sm position-relative"
         aria-label="Notifications"
         onClick={toggle}
       >

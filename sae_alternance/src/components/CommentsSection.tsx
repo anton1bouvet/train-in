@@ -81,7 +81,7 @@ export default function CommentsSection({ activityIds, targetId, isOwner, onSess
                 <small>
                   <strong>{c.author}</strong>
                   {c.author_is_coach && <span className="badge bg-primary ms-2">Coach</span>}
-                  {c.kind === "review" && <span className="badge bg-warning text-dark ms-2">Session review</span>}
+                  {c.kind === "review" && <span className="badge badge-sand ms-2">Session review</span>}
                   <span className="text-muted ms-2">{new Date(c.created_at).toLocaleString(UI_LOCALE)}</span>
                 </small>
                 {mine && (

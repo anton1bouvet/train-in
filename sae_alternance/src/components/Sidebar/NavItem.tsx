@@ -26,7 +26,7 @@ export default function NavItem({
                 title={isCollapsed ? label : undefined}
 
                 className={`nav-link d-flex align-items-center gap-2 text-start w-100 ${
-                    isActive ? "active" : "text-secondary"
+                    isActive ? "active" : ""
                 }`}
             >
                 <i className={`bi ${icon} fs-5`}></i>

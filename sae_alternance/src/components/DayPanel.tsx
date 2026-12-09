@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createNote, deleteNote, updateNote } from "../services/Api";
-import type { Note, NoteColor } from "../services/Api";
-import { eventStyle, formatDateTime, noteColors } from "../utils/activity";
+import type { Note } from "../services/Api";
+import { eventStyle, formatDateTime } from "../utils/activity";
 import type { CalendarEvent } from "../utils/activity";
 import { UI_LOCALE } from "../utils/time";
 
@@ -15,36 +15,10 @@ interface DayPanelProps {
   onSessionExpired: () => void;
 }
 
-const colorKeys = Object.keys(noteColors) as NoteColor[];
-
-function ColorPicker({ value, onChange }: { value: NoteColor; onChange: (c: NoteColor) => void }) {
-  return (
-    <div className="d-flex gap-2">
-      {colorKeys.map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-label={c}
-          onClick={() => onChange(c)}
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: "50%",
-            backgroundColor: noteColors[c],
-            border: value === c ? "3px solid #333" : "1px solid #aaa",
-          }}
-        ></button>
-      ))}
-    </div>
-  );
-}
-
 export default function DayPanel({ dateKey, events, notes, onOpenReview, onChanged, onClose, onSessionExpired }: DayPanelProps) {
   const [newText, setNewText] = useState("");
-  const [newColor, setNewColor] = useState<NoteColor>("yellow");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
-  const [editColor, setEditColor] = useState<NoteColor>("yellow");
   const [error, setError] = useState<string | null>(null);
 
 
@@ -62,12 +36,13 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
 
   const handleAdd = async () => {
     if (newText.trim() === "") return;
-    await run(() => createNote({ date: dateKey, text: newText.trim(), color: newColor }));
+    // Color is fixed by the design: the API field stays for compatibility.
+    await run(() => createNote({ date: dateKey, text: newText.trim(), color: "yellow" }));
     setNewText("");
   };
 
   const handleSaveEdit = async (id: number) => {
-    await run(() => updateNote(id, { text: editText.trim(), color: editColor }));
+    await run(() => updateNote(id, { text: editText.trim() }));
     setEditingId(null);
   };
 
@@ -113,7 +88,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
 
             <h6 className="text-muted text-uppercase small">Post-it</h6>
             {notes.map((n) => (
-              <div key={n.id} className="rounded p-2 mb-2 shadow-sm" style={{ backgroundColor: noteColors[n.color], color: "#333" }}>
+              <div key={n.id} className="postit p-2 mb-2 shadow-sm">
                 {editingId === n.id ? (
                   <>
                     <textarea
@@ -123,12 +98,9 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
                       value={editText}
                       onChange={(e) => setEditText(e.target.value)}
                     />
-                    <div className="d-flex justify-content-between align-items-center">
-                      <ColorPicker value={editColor} onChange={setEditColor} />
-                      <div>
-                        <button type="button" className="btn btn-sm btn-light me-1" onClick={() => setEditingId(null)}>Cancel</button>
-                        <button type="button" className="btn btn-sm btn-dark" onClick={() => handleSaveEdit(n.id)}>Save</button>
-                      </div>
+                    <div className="d-flex justify-content-end align-items-center">
+                      <button type="button" className="btn btn-sm btn-light me-1" onClick={() => setEditingId(null)}>Cancel</button>
+                      <button type="button" className="btn btn-sm btn-dark" onClick={() => handleSaveEdit(n.id)}>Save</button>
                     </div>
                   </>
                 ) : (
@@ -139,7 +111,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
                         type="button"
                         className="btn btn-sm btn-link text-dark p-0 me-2"
                         aria-label="Edit note"
-                        onClick={() => { setEditingId(n.id); setEditText(n.text); setEditColor(n.color); }}
+                        onClick={() => { setEditingId(n.id); setEditText(n.text); }}
                       >
                         <i className="bi bi-pencil"></i>
                       </button>
@@ -157,7 +129,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
               </div>
             ))}
 
-            <div className="rounded p-2 mt-3" style={{ backgroundColor: noteColors[newColor], color: "#333" }}>
+            <div className="postit p-2 mt-3">
               <textarea
                 className="form-control mb-2"
                 rows={2}
@@ -166,8 +138,7 @@ export default function DayPanel({ dateKey, events, notes, onOpenReview, onChang
                 value={newText}
                 onChange={(e) => setNewText(e.target.value)}
               />
-              <div className="d-flex justify-content-between align-items-center">
-                <ColorPicker value={newColor} onChange={setNewColor} />
+              <div className="d-flex justify-content-end align-items-center">
                 <button type="button" className="btn btn-sm btn-dark" onClick={handleAdd} disabled={newText.trim() === ""}>
                   <i className="bi bi-plus-lg me-1"></i>
                   Add

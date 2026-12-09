@@ -87,7 +87,7 @@ export default function ActivityReview({ id, onBack, onSessionExpired }: Activit
           </span>
         )}
         {!planned && done && <span className="badge bg-secondary">Not planned</span>}
-        {planned?.proposed_by && <span className="badge bg-info text-dark ms-2">Proposed by {planned.proposed_by}</span>}
+        {planned?.proposed_by && <span className="badge badge-mist ms-2">Proposed by {planned.proposed_by}</span>}
         {(done?.shared_by ?? planned?.shared_by) && (
           <span className="badge bg-secondary ms-2">
             <i className="bi bi-share me-1"></i>

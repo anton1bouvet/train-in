@@ -1,4 +1,5 @@
-import type { Activity, Note, NoteColor } from "../services/Api";
+import type { Activity, Note } from "../services/Api";
+import { UI_LOCALE } from "./time";
 
 
 export const sportOptions = [
@@ -21,13 +22,13 @@ export function getPlannedState(planned: Activity): PlannedState {
 
 export const plannedStateStyle: Record<PlannedState, { label: string; icon: string; border: string; badge: string; bg: string }> = {
   completed: { label: "Completed", icon: "bi-check-circle-fill", border: "border-success", badge: "bg-success", bg: "bg-success-subtle" },
-  upcoming: { label: "Upcoming", icon: "bi-clock", border: "border-primary", badge: "bg-primary", bg: "" },
+  upcoming: { label: "Upcoming", icon: "bi-clock", border: "border-planned", badge: "bg-planned", bg: "" },
   missed: { label: "Missed", icon: "bi-x-circle", border: "border-danger", badge: "bg-danger", bg: "" },
 };
 
 export function formatDateTime(iso: string, short = false): string {
   return new Date(iso).toLocaleString(
-    undefined,
+    UI_LOCALE,
     short
       ? { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
       : { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }
@@ -43,8 +44,8 @@ export function toDateTimeLocal(iso: string): string {
 
 
 export function getVerdict(ratio: number): { label: string; badge: string; bar: string } {
-  if (ratio < 0.9) return { label: "Below target", badge: "bg-warning text-dark", bar: "bg-warning" };
-  if (ratio > 1.1) return { label: "Above target", badge: "bg-info text-dark", bar: "bg-info" };
+  if (ratio < 0.9) return { label: "Below target", badge: "badge-blush", bar: "bg-blush" };
+  if (ratio > 1.1) return { label: "Above target", badge: "badge-mist", bar: "bg-mist" };
   return { label: "On target", badge: "bg-success", bar: "bg-success" };
 }
 
@@ -52,14 +53,6 @@ export function getVerdict(ratio: number): { label: string; badge: string; bar: 
 export function dateKey(d: Date): string {
   return toDateTimeLocal(d.toISOString()).slice(0, 10);
 }
-
-
-export const noteColors: Record<NoteColor, string> = {
-  yellow: "#fff59d",
-  pink: "#f8bbd0",
-  blue: "#b3e5fc",
-  green: "#c8e6c9",
-};
 
 
 export type EventKind = PlannedState | "done";
@@ -70,10 +63,10 @@ export interface CalendarEvent {
 }
 
 export const eventStyle: Record<EventKind, { label: string; bg: string }> = {
-  completed: { label: "Completed", bg: "bg-success" },
-  upcoming: { label: "Upcoming", bg: "bg-primary" },
-  missed: { label: "Missed", bg: "bg-danger" },
-  done: { label: "Done (unplanned)", bg: "bg-secondary" },
+  completed: { label: "Completed", bg: "ev-done" },
+  upcoming: { label: "Upcoming", bg: "ev-planned" },
+  missed: { label: "Missed", bg: "ev-missed" },
+  done: { label: "Done (unplanned)", bg: "ev-unplanned" },
 };
 
 

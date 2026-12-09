@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Card from "./Card.tsx";
 import { getActivities, getNotes, getPlannedActivities } from "../services/Api";
 import type { Activity, Note } from "../services/Api";
-import { dateKey, eventStyle, groupEventsByDay, groupNotesByDay, noteColors } from "../utils/activity";
+import { dateKey, eventStyle, groupEventsByDay, groupNotesByDay } from "../utils/activity";
 import { mondayOf } from "../utils/nutrition";
 import { UI_LOCALE } from "../utils/time";
 
@@ -92,8 +92,7 @@ export default function WeekPreview({ onNavigate, onOpenReview, onSessionExpired
                 {shownNotes.map((n) => (
                   <div
                     key={n.id}
-                    className="small text-truncate rounded px-1 mb-1"
-                    style={{ backgroundColor: noteColors[n.color], color: "#333" }}
+                    className="postit small text-truncate px-1 mb-1"
                     title={n.text}
                   >
                     {n.text}

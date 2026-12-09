@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { register, validateAccount, ApiValidationError } from "../services/Api";
 import PasswordInput from "./PasswordInput";
 import SportProfileFields from "./SportProfileFields.tsx";
@@ -31,6 +31,21 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
 
     const updateProfile = (field: keyof SportProfileValues, value: string | number | "") =>
         setSportProfile((prev) => ({ ...prev, [field]: value }));
+
+    // Enter submits from any field, bypassing whatever blocks the browser's
+    // implicit submission (autofilled fields, date pickers, focus quirks).
+    const submitOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+        const target = event.target as HTMLElement;
+        if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            target.tagName !== "BUTTON" &&
+            target.tagName !== "TEXTAREA"
+        ) {
+            event.preventDefault();
+            event.currentTarget.requestSubmit();
+        }
+    };
 
     const applyApiError = (error: unknown, backToStep1 = false) => {
         if (error instanceof ApiValidationError && Object.keys(error.fields).length > 0) {
@@ -119,23 +134,35 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
     };
 
     return (
-        <div className="d-flex align-items-center justify-content-center vh-100 bg-light">
-            <div className="card shadow-sm" style={{ width: 360 }}>
-                <div className="card-body p-4">
-                    <h4 className="fw-bold text-center mb-1">TRAIN-IN</h4>
-                    <h5 className="text-center mb-1">
-                        {step === 1 ? "Create an account" : "Sport profile"}
-                    </h5>
-                    <p className="text-center text-muted small mb-4">
-                        Step {step} of 2
-                    </p>
+        <div className="d-flex vh-100">
+            <aside className="auth-pane d-none d-lg-flex flex-column justify-content-end p-5">
+                <h1 className="brand display-4 m-0">
+                    TRAIN<span className="brand-dash">-</span>IN
+                </h1>
+                <p className="auth-tagline mt-3 mb-0">
+                    Plan your training, log every session, and follow your
+                    progress week after week.
+                </p>
+            </aside>
+            <main className="d-flex align-items-center justify-content-center flex-grow-1 p-3">
+                <div className="card shadow-sm w-100" style={{ maxWidth: 400 }}>
+                    <div className="card-body p-4">
+                        <h4 className="brand d-lg-none text-center mb-1">
+                            TRAIN<span className="brand-dash">-</span>IN
+                        </h4>
+                        <h5 className="text-center mb-1">
+                            {step === 1 ? "Create an account" : "Sport profile"}
+                        </h5>
+                        <p className="text-center text-muted small mb-4">
+                            Step {step} of 2
+                        </p>
 
                     {serverError && (
                         <div className="alert alert-danger py-2">{serverError}</div>
                     )}
 
                     {step === 1 ? (
-                        <form onSubmit={(e) => { e.preventDefault(); handleNext(); }}>
+                        <form onSubmit={(e) => { e.preventDefault(); handleNext(); }} onKeyDown={submitOnEnter}>
                             {/* Nom d'utilisateur */}
                             <div className="mb-3">
                                 <label htmlFor="username" className="form-label">
@@ -213,7 +240,7 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
                             </div>
                         </form>
                     ) : (
-                        <form onSubmit={handleSubmit}>
+                        <form onSubmit={handleSubmit} onKeyDown={submitOnEnter}>
                             {/* Taille, poids, sport : tous facultatifs, gardés si renseignés */}
                             <SportProfileFields
                                 idPrefix="register"
@@ -244,8 +271,9 @@ export default function Register({ onSuccess, onSwitchToLogin }: RegisterProps) 
                             </div>
                         </form>
                     )}
+                    </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }
